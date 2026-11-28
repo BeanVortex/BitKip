@@ -22,7 +22,7 @@ public class Validations {
     public static void validateBytesInput(TextField bytesField, DownloadModel dm) {
         if (bytesField == null)
             return;
-        bytesField.textProperty().addListener((o, old, newValue) -> {
+        bytesField.textProperty().addListener((_, _, newValue) -> {
             var fileSize = dm.getSize();
             if (!newValue.matches("\\d*")) {
                 if (newValue.equals("-1"))
@@ -49,7 +49,7 @@ public class Validations {
                     bytesField.setText(String.valueOf(fileSize));
             }
         });
-        bytesField.focusedProperty().addListener((o, old, newValue) -> {
+        bytesField.focusedProperty().addListener((_, _, newValue) -> {
             if (!newValue && bytesField.getText().isBlank())
                 bytesField.setText(String.valueOf(dm.getSize()));
         });
@@ -58,11 +58,11 @@ public class Validations {
     public static void validateSpeedInput(TextField speedField) {
         if (speedField == null)
             return;
-        speedField.textProperty().addListener((o, old, newValue) -> {
+        speedField.textProperty().addListener((_, _, newValue) -> {
             if (!newValue.matches("\\d+\\.?\\d*"))
                 speedField.setText(newValue.replaceAll("[a-zA-Z`!@#$%^&*()?<>,;:'\"\\-_+=]*", ""));
         });
-        speedField.focusedProperty().addListener((o, old, newValue) -> {
+        speedField.focusedProperty().addListener((_, _, newValue) -> {
             if (!newValue && speedField.getText().isBlank())
                 speedField.setText("0");
         });
@@ -79,7 +79,7 @@ public class Validations {
     public static void validateIntInputCheck(TextField field, Long defaultVal, Integer min, Integer max) {
         if (field == null)
             return;
-        field.textProperty().addListener((o, old, newValue) -> {
+        field.textProperty().addListener((_, _, newValue) -> {
             if (!newValue.matches("\\d*"))
                 field.setText(newValue.replaceAll("\\D", ""));
             else {
@@ -103,7 +103,7 @@ public class Validations {
                     field.setText(String.valueOf(max));
             }
         });
-        field.focusedProperty().addListener((o, old, newValue) -> {
+        field.focusedProperty().addListener((_, _, newValue) -> {
             if (!newValue && field.getText().isBlank())
                 field.setText(String.valueOf(defaultVal));
         });
@@ -157,7 +157,7 @@ public class Validations {
             return;
 
         // when download added and size not fetched
-        var connection = DownloadUtils.connectWithInternetCheck(dm.getUri(), dm.getCredentials());
+        var connection = DownloadUtils.connectWithInternetCheck(dm.getUri(), dm.getCredentials(), true);
         var canResume = DownloadUtils.canResume(connection);
         var fileSize = DownloadUtils.getFileSize(connection);
         dm.setSize(fileSize);

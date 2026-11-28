@@ -28,7 +28,7 @@ public class Defaults {
             "xml", "html", "htm", "ppt", "odp", "pptx", "pps", "ods", "xls", "xlsm", "xlsx",
             "doc", "docx", "odt", "pdf", "rtf", "txt", "tex", "wpd");
     public static final List<String> musicEx = List.of("mp3", "ogg", "wav", "mpa",
-            "cda", "aif", "mid", "midi", "wma", "wpl");
+            "cda", "aif", "mid", "midi", "wma", "wpl", "flac");
 
 
     public static final LinkedHashMap<String, List<String>> extensions = new LinkedHashMap<>();

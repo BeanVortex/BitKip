@@ -2,6 +2,7 @@ package io.beanvortex.bitkip.controllers;
 
 import io.beanvortex.bitkip.BitKip;
 import io.beanvortex.bitkip.config.AppConfigs;
+import io.beanvortex.bitkip.exceptions.DeniedException;
 import io.beanvortex.bitkip.models.*;
 import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.task.LinkDataTask;
@@ -46,7 +47,7 @@ public class BatchList implements QueueObserver {
     @FXML
     private CheckBox lastLocationCheck, authenticatedCheck;
     @FXML
-    private ComboBox<QueueModel> comboQueue;
+    private ComboBox<QueueModel> queueCombo;
     @FXML
     private Button addBtn, newQueue, openLocation, refreshBtn, stopBtn;
     @FXML
@@ -93,14 +94,14 @@ public class BatchList implements QueueObserver {
     public void initialize(URL l, ResourceBundle resources) {
         addBtn.requestFocus();
         addBtn.setDisable(true);
-        comboQueue.setDisable(true);
+        queueCombo.setDisable(true);
         newQueue.setGraphic(new FontIcon());
         refreshBtn.setGraphic(new FontIcon());
         stopBtn.setGraphic(new FontIcon());
         stopBtn.setVisible(false);
         stopBtn.setDisable(true);
-        stopBtn.setOnAction(e -> fetchingStopped = true);
-        refreshBtn.setOnAction(e -> fetchLinksData(this.links));
+        stopBtn.setOnAction(_ -> fetchingStopped = true);
+        refreshBtn.setOnAction(_ -> fetchLinksData(this.links));
         toggleViewOfAuthorizeFields(false);
         location = new LocationData(locationField, true);
     }
@@ -127,16 +128,15 @@ public class BatchList implements QueueObserver {
                 fetchLinksData(links);
             }
         };
-        linkTableUtils = new LinkTableUtils(linkTable, links, refreshLinks, comboQueue, stage);
+        linkTableUtils = new LinkTableUtils(linkTable, links, refreshLinks, queueCombo, stage);
         linkTableUtils.tableInits();
-        locationField.textProperty().addListener((o, ol, n) -> {
+        locationField.textProperty().addListener((_, _, n) -> {
             if (location.isChange()) {
                 links.forEach(l -> l.setPath(n));
                 linkTableUtils.refreshTable();
             } else location.setChange(true);
         });
         fetchLinksData(links);
-        initQueueCombo();
     }
 
 
@@ -146,7 +146,7 @@ public class BatchList implements QueueObserver {
         if (credentials == null || credentials.username().isBlank() || credentials.password().isBlank())
             credentials = new Credentials(usernameField.getText(), passwordField.getText());
         var linkTask = new LinkDataTask(links, credentials);
-        linkTask.valueProperty().addListener((o, ol, linkFlux) ->
+        linkTask.valueProperty().addListener((_, _, linkFlux) ->
                 executor.submit(() -> {
                     Platform.runLater(() -> {
                         refreshBtn.setDisable(true);
@@ -156,7 +156,7 @@ public class BatchList implements QueueObserver {
                     });
                     locationField.setDisable(true);
                     openLocation.setDisable(true);
-                    linkFlux.takeUntil(lm -> fetchingStopped)
+                    linkFlux.takeUntil(_ -> fetchingStopped)
                             .subscribe(
                                     lm -> {
                                         linkTableUtils.updateLink(lm);
@@ -166,12 +166,13 @@ public class BatchList implements QueueObserver {
                                     this::errorLog,
                                     () -> {
                                         addBtn.setDisable(false);
-                                        comboQueue.setDisable(false);
+                                        queueCombo.setDisable(false);
                                         Platform.runLater(() -> {
                                             refreshBtn.setDisable(false);
                                             refreshBtn.setVisible(true);
                                             stopBtn.setDisable(true);
                                             stopBtn.setVisible(false);
+                                            initQueueCombo();
                                         });
                                         locationField.setDisable(false);
                                         openLocation.setDisable(false);
@@ -191,15 +192,30 @@ public class BatchList implements QueueObserver {
                 .filter(qm -> qm.getName().equals(Defaults.ALL_DOWNLOADS_QUEUE) || !Defaults.staticQueueNames.contains(qm.getName()))
                 .toList());
         queuesToShow.add(customQueue);
-        comboQueue.setOnAction(null);
-        comboQueue.setItems(FXCollections.observableArrayList(queuesToShow));
-        comboQueue.getSelectionModel().select(selectedQueue);
-        comboQueue.setOnAction(e -> {
-            var selectedItem = comboQueue.getSelectionModel().getSelectedItem();
-            if (selectedItem.getName().equals(customQueue.getName()))
+        queueCombo.setItems(FXCollections.observableArrayList(queuesToShow));
+        queueCombo.valueProperty().addListener((_, _, selectedItem) ->  {
+            if (selectedItem == null)
                 return;
+            var isCustomQueue = selectedItem.equals(customQueue);
+            var disableLocation = selectedItem.hasFolder() || isCustomQueue;
+            openLocation.setDisable(disableLocation);
+            locationField.setDisable(disableLocation);
+            lastLocationCheck.setDisable(disableLocation);
+            if (isCustomQueue) {
+                locationField.setText(customQueue.getName());
+                return;
+            } else
+                locationField.setText(links.getFirst().getPath());
+
             linkTableUtils.changeQueues(selectedItem, location);
+            try {
+                DownloadUtils.onOfflineFieldsChanged(locationField, links.getFirst().getName(),
+                        null, queueCombo, null, addBtn, openLocation, lastLocationCheck);
+            } catch (DeniedException e) {
+                errorLog(e);
+            }
         });
+        queueCombo.getSelectionModel().select(selectedQueue);
     }
 
 
@@ -211,7 +227,7 @@ public class BatchList implements QueueObserver {
     public void initAfterStage() {
         updateTheme(stage.getScene());
         openLocation.setGraphic(new FontIcon());
-        stage.widthProperty().addListener((ob, o, n) -> linkTable.setPrefWidth(n.doubleValue() + 90));
+        stage.widthProperty().addListener((_, _, n) -> linkTable.setPrefWidth(n.doubleValue() + 90));
         var logoPath = BitKip.getResource("icons/logo.png");
         if (logoPath != null) {
             var img = new Image(logoPath.toExternalForm());

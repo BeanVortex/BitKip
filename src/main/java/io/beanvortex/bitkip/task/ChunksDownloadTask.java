@@ -86,11 +86,14 @@ public class ChunksDownloadTask extends DownloadTask {
 
     private void downloadInChunks(long fileSize)
             throws IOException, InterruptedException, ExecutionException {
+        var con = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
+        lastModified = con.getLastModified();
+        con.disconnect();
         calculateSpeedAndProgress(fileSize);
         var futures = prepareParts(fileSize);
         if (!futures.isEmpty()) {
             isCalculating = true;
-            log.info("Downloading : " + downloadModel);
+            log.info("Downloading : {}", downloadModel);
             for (var future : futures)
                 future.get();
         }
@@ -168,16 +171,13 @@ public class ChunksDownloadTask extends DownloadTask {
                                  long existingFileSize, int rateLimitCount, int retries)
             throws IOException {
         try {
-            var con = DownloadUtils.connect(url, downloadModel.getCredentials());
-            var con2 = DownloadUtils.connect(url, downloadModel.getCredentials());
-            lastModified = con2.getLastModified();
+            var con = DownloadUtils.connect(url, downloadModel.getCredentials(), false);
             con.addRequestProperty("Range", "bytes=" + fromContinue + "-" + to);
             var out = new FileOutputStream(partFile, partFile.exists());
             var fileChannel = out.getChannel();
             fileChannels.add(fileChannel);
             var byteChannel = Channels.newChannel(con.getInputStream());
             fileChannel.transferFrom(byteChannel, existingFileSize, to - fromContinue + 1);
-            fileChannels.remove(fileChannel);
             fileChannel.close();
             con.disconnect();
         } catch (SocketTimeoutException | UnknownHostException | SocketException s) {
@@ -209,9 +209,7 @@ public class ChunksDownloadTask extends DownloadTask {
                                              int rateLimitCount, int retries) throws IOException {
         if (retries != downloadRetryCount) {
             try {
-                var con = DownloadUtils.connect(url, downloadModel.getCredentials());
-                var con2 = DownloadUtils.connect(url, downloadModel.getCredentials());
-                lastModified = con2.getLastModified();
+                var con = DownloadUtils.connect(url, downloadModel.getCredentials(), false);
                 if (!downloadModel.isResumable())
                     con.setRequestProperty("User-Agent", userAgent);
                 con.addRequestProperty("Range", "bytes=" + fromContinue + "-" + to);
@@ -230,7 +228,6 @@ public class ChunksDownloadTask extends DownloadTask {
                 }
                 fileChannel.close();
                 con.disconnect();
-                con2.disconnect();
             } catch (SocketTimeoutException | UnknownHostException s) {
                 if (!paused) {
                     retries++;
@@ -283,18 +280,12 @@ public class ChunksDownloadTask extends DownloadTask {
 
     @Override
     public void pause(Runnable graphicalPause) {
+        if (paused)
+            return;
         paused = true;
-        log.info("Paused download: " + downloadModel);
-        try {
-            graphicalPause.run();
-            //this will cause execution get out of transferFrom
-            for (var channel : new ArrayList<>(fileChannels))
-                if (channel != null)
-                    channel.close();
-            graphicalPause.run();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        log.info("Paused download: {}", downloadModel);
+        graphicalPause.run();
+        succeeded();
     }
 
     @Override
@@ -319,12 +310,12 @@ public class ChunksDownloadTask extends DownloadTask {
             var dmOpt = currentDownloadings.stream()
                     .filter(c -> c.equals(downloadModel))
                     .findFirst();
-            if (dmOpt.isPresent()) {
+            if (dmOpt.isPresent() && !isPaused()) {
                 var download = dmOpt.get();
                 if (!newLimitSet)
                     download.setDownloadStatus(DownloadStatus.Paused);
                 if (IOUtils.mergeFiles(download, chunks, filePaths)) {
-                    log.info("File successfully downloaded: " + download);
+                    log.info("File successfully downloaded: {}", download);
                     download.setCompleteDate(LocalDateTime.now());
                     download.setDownloadStatus(DownloadStatus.Completed);
                     download.setDownloaded(download.getSize());
@@ -341,7 +332,7 @@ public class ChunksDownloadTask extends DownloadTask {
                     if (download.isOpenAfterComplete())
                         DownloadOpUtils.openFile(download);
                     if (lastModified == 0) {
-                        var con2 = DownloadUtils.connect(url, downloadModel.getCredentials());
+                        var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
                         lastModified = con2.getLastModified();
                         con2.disconnect();
                         if (lastModified == 0)
@@ -353,13 +344,12 @@ public class ChunksDownloadTask extends DownloadTask {
                     openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(download))
                             .forEach(DetailsController::onPause);
 
-                DownloadsRepo.updateDownloadProgress(download);
-                DownloadsRepo.updateDownloadLastTryDate(download);
-
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
+            DownloadsRepo.updateDownloadProgress(downloadModel);
+            DownloadsRepo.updateDownloadLastTryDate(downloadModel);
             currentDownloadings.remove(downloadModel);
             mainTableUtils.refreshTable();
             if (executor != null && !blocking)

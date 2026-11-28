@@ -73,8 +73,8 @@ public class SpecialDownloadTask extends DownloadTask {
         FileOutputStream fos = null;
         var notResumableOnly = fileSize > 0;
         try {
-            var con = DownloadUtils.connect(url, downloadModel.getCredentials());
-            var con2 = DownloadUtils.connect(url, downloadModel.getCredentials());
+            var con = DownloadUtils.connect(url, downloadModel.getCredentials(), false);
+            var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
             lastModified = con2.getLastModified();
             con2.disconnect();
             con.setRequestProperty("User-Agent", userAgent);
@@ -178,7 +178,7 @@ public class SpecialDownloadTask extends DownloadTask {
                     if (download.isOpenAfterComplete())
                         DownloadOpUtils.openFile(downloadModel);
                     if (lastModified == 0) {
-                        var con2 = DownloadUtils.connect(url, downloadModel.getCredentials());
+                        var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
                         lastModified = con2.getLastModified();
                         con2.disconnect();
                         if (lastModified == 0)
@@ -209,15 +209,18 @@ public class SpecialDownloadTask extends DownloadTask {
     @Override
     protected void failed() {
         log.info("Failed download: " + downloadModel);
-        paused = true;
+        pause(graphicalPause);
         succeeded();
     }
 
     @Override
     public void pause(Runnable graphicalPause) {
+        if (paused)
+            return;
         paused = true;
         graphicalPause.run();
-        log.info("Paused download: " + downloadModel);
+        currentDownloadings.remove(downloadModel);
+        log.info("Paused download: {}", downloadModel);
         succeeded();
     }
 

@@ -83,7 +83,7 @@ public class SingleDownload implements QueueObserver {
         if (AppConfigs.lastSavedDir == null)
             lastLocationCheck.setDisable(true);
         refreshBtn.setGraphic(new FontIcon());
-        refreshBtn.setOnAction(e -> autoFillLocationAndSizeAndName());
+        refreshBtn.setOnAction(_ -> autoFillLocationAndSizeAndName());
         var questionBtns = new Button[]{questionBtnSpeed, questionBtnBytes, questionBtnChunks};
         var contents = new String[]{
                 "You can limit downloading speed. calculated in MB. (0.8 means 838KB)",
@@ -102,18 +102,18 @@ public class SingleDownload implements QueueObserver {
         else
             Validations.prepareLinkFromClipboard(urlField);
 
-        queueCombo.getSelectionModel().selectedIndexProperty().addListener(observable -> onQueueChanged());
-        urlField.textProperty().addListener((o, ol, n) -> {
+        queueCombo.getSelectionModel().selectedIndexProperty().addListener(_ -> onQueueChanged());
+        urlField.textProperty().addListener((_, _, n) -> {
             if (n.isBlank())
                 DownloadUtils.disableControlsAndShowError("URL is blank", errorLabel, downloadBtn, addBtn);
             else autoFillLocationAndSizeAndName();
         });
-        nameField.textProperty().addListener((o, ol, n) -> {
+        nameField.textProperty().addListener((_, _, n) -> {
             if (n.isBlank())
                 DownloadUtils.disableControlsAndShowError("Name is blank", errorLabel, downloadBtn, addBtn);
             else onOfflineFieldsChanged();
         });
-        locationField.textProperty().addListener((o, ol, n) -> {
+        locationField.textProperty().addListener((_, _, n) -> {
             if (n.isBlank())
                 DownloadUtils.disableControlsAndShowError("Location is blank", errorLabel, downloadBtn, addBtn);
             else onOfflineFieldsChanged();
@@ -130,7 +130,7 @@ public class SingleDownload implements QueueObserver {
             queueCombo.getSelectionModel().select(queueCombo.getSelectionModel().getSelectedIndex());
             var url = urlField.getText();
             var credential = new Credentials(usernameField.getText(), passwordField.getText());
-            var connection = DownloadUtils.connect(url, credential);
+            var connection = DownloadUtils.connect(url, credential, true);
             var executor = Executors.newVirtualThreadPerTaskExecutor();
             var fileNameLocationFuture =
                     DownloadUtils.prepareFileNameAndFieldsAsync(connection, url, nameField, dm, executor)
@@ -138,7 +138,7 @@ public class SingleDownload implements QueueObserver {
             var sizeFuture = DownloadUtils.prepareFileSizeAndFieldsAsync(connection,
                     urlField, sizeLabel, resumableLabel, speedField, chunksField, bytesField, dm, executor);
             CompletableFuture.allOf(fileNameLocationFuture, sizeFuture)
-                    .whenComplete((unused, throwable) -> {
+                    .whenComplete((_, _) -> {
                         DownloadUtils.handleError(() -> DownloadUtils.checkIfFileIsOKToSave(locationField.getText(),
                                 nameField.getText(), downloadBtn, addBtn, lastLocationCheck), errorLabel);
                         executor.shutdown();

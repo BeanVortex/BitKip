@@ -84,9 +84,8 @@ public class LinkTableUtils {
         var queuesToShow = getQueues().stream()
                 .filter(qm -> qm.getName().equals(ALL_DOWNLOADS_QUEUE) || !staticQueueNames.contains(qm.getName()))
                 .toList();
-        queuesCol.setCellFactory(p -> new ComboBoxTableCell<>(FXCollections.observableArrayList(queuesToShow)));
+        queuesCol.setCellFactory(_ -> new ComboBoxTableCell<>(FXCollections.observableArrayList(queuesToShow)));
         queuesCol.setOnEditCommit(e -> changeLinkQueues(e.getRowValue(), e.getNewValue(), null, true));
-
         table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
 
         table.getItems().clear();
@@ -107,7 +106,7 @@ public class LinkTableUtils {
     }
 
     private Callback<TableView<LinkModel>, TableRow<LinkModel>> getTableViewTableRowCallback() {
-        return param -> {
+        return _ -> {
             var row = new TableRow<LinkModel>();
             row.setOnMouseClicked(event -> {
                 var links = table.getSelectionModel().getSelectedItems();
@@ -119,8 +118,8 @@ public class LinkTableUtils {
                     var keyCodes = List.of(new KeyCodeCombination(KeyCode.F5), DEL);
                     var menuItems = MenuUtils.createMapMenuItems(lbls, keyCodes);
                     cMenu.getItems().addAll(menuItems.values());
-                    menuItems.get(refreshLbl).setOnAction(e -> linksConsumer.accept(links));
-                    menuItems.get(deleteLbl).setOnAction(e -> links.forEach(ln -> table.getItems().remove(ln)));
+                    menuItems.get(refreshLbl).setOnAction(_ -> linksConsumer.accept(links));
+                    menuItems.get(deleteLbl).setOnAction(_ -> links.forEach(ln -> table.getItems().remove(ln)));
                     row.setContextMenu(cMenu);
                     cMenu.show(row, event.getX(), event.getY());
                 }
@@ -164,7 +163,7 @@ public class LinkTableUtils {
         var queuesToShow = getQueues().stream()
                 .filter(qm -> qm.getName().equals(ALL_DOWNLOADS_QUEUE) || !staticQueueNames.contains(qm.getName()))
                 .toList();
-        queuesCol.setCellFactory(p -> new ComboBoxTableCell<>(FXCollections.observableArrayList(queuesToShow)));
+        queuesCol.setCellFactory(_ -> new ComboBoxTableCell<>(FXCollections.observableArrayList(queuesToShow)));
     }
 
     public void changeQueues(QueueModel queue, BatchList.LocationData location) {
@@ -193,9 +192,10 @@ public class LinkTableUtils {
             lm.setPath(path);
             if (location != null)
                 location.getLocationField().setText(path);
-        } else if (location != null) {
+        } else {
             String path = DownloadUtils.determineLocation(lm.getName());
             lm.setPath(path);
         }
+        table.refresh();
     }
 }
