@@ -5,6 +5,7 @@ import io.beanvortex.bitkip.models.Credentials;
 import io.beanvortex.bitkip.utils.DownloadUtils;
 import io.beanvortex.bitkip.models.LinkModel;
 import javafx.concurrent.Task;
+import lombok.Setter;
 import reactor.core.publisher.Flux;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ public class LinkDataTask extends Task<Flux<LinkModel>> {
 
     private final List<LinkModel> links;
     private final Credentials credentials;
+    @Setter
     private boolean cancel;
 
     public LinkDataTask(List<LinkModel> links, Credentials credentials) {
@@ -31,7 +33,7 @@ public class LinkDataTask extends Task<Flux<LinkModel>> {
                     break;
                 HttpURLConnection connection;
                 try {
-                    connection = DownloadUtils.connect(lm.getUri(), credentials);
+                    connection = DownloadUtils.connect(lm.getUri(), credentials, true);
                 } catch (IOException e) {
                     fluxSink.error(new RuntimeException(e));
                     return;
@@ -55,7 +57,4 @@ public class LinkDataTask extends Task<Flux<LinkModel>> {
         });
     }
 
-    public void setCancel(boolean cancel) {
-        this.cancel = cancel;
-    }
 }

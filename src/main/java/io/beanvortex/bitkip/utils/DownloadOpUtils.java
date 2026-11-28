@@ -63,9 +63,9 @@ public class DownloadOpUtils {
         }
 
         if (dm.getSize() == -1)
-            downloadTask.valueProperty().addListener((ob, o, n) -> mainTableUtils.updateDownloadedNoSize(n, dm));
+            downloadTask.valueProperty().addListener((_, _, n) -> mainTableUtils.updateDownloadedNoSize(n, dm));
         else
-            downloadTask.valueProperty().addListener((ob, o, n) -> {
+            downloadTask.valueProperty().addListener((_, o, n) -> {
                 if (o == null)
                     o = n;
                 var currentSpeed = (n - o);
@@ -74,7 +74,7 @@ public class DownloadOpUtils {
                 mainTableUtils.updateDownloadSpeedAndRemaining(currentSpeed, dm, n);
             });
 
-        downloadTask.progressProperty().addListener((ob, o, n) ->
+        downloadTask.progressProperty().addListener((_, _, n) ->
                 mainTableUtils.updateDownloadProgress(n.floatValue() * 100, dm));
         downloadTask.setBlocking(blocking);
         dm.setDownloadTask(downloadTask);
@@ -175,7 +175,10 @@ public class DownloadOpUtils {
     public static void pauseDownload(DownloadModel dm) {
         currentDownloadings.stream()
                 .filter(c -> c.equals(dm))
-                .findFirst().ifPresent(dm2 -> dm2.getDownloadTask().pause(() -> mainTableUtils.refreshTable()));
+                .findFirst().ifPresent(dm2 -> dm2.getDownloadTask().pause(() -> {
+                    dm.setDownloadStatus(DownloadStatus.Paused);
+                    mainTableUtils.refreshTable();
+                }));
     }
 
     public static void deleteDownloads(ObservableList<DownloadModel> dms, boolean withFiles) {
@@ -191,14 +194,17 @@ public class DownloadOpUtils {
             dms.forEach(dm -> {
                 currentDownloadings.stream().filter(c -> c.equals(dm))
                         .findFirst()
-                        .ifPresent(dm2 -> dm2.getDownloadTask().pause(() -> mainTableUtils.refreshTable()));
+                        .ifPresent(dm2 -> dm2.getDownloadTask().pause(() -> {
+                            dm.setDownloadStatus(DownloadStatus.Paused);
+                            mainTableUtils.refreshTable();
+                        }));
                 var logMsg = "download deleted: ";
                 if (withFiles) {
                     IOUtils.deleteDownload(dm);
                     logMsg = "download deleted with file: ";
                 }
                 DownloadsRepo.deleteDownload(dm);
-                log.info(logMsg + dm);
+                log.info("{}{}", logMsg, dm);
                 var openDownloadingsCopy = new ArrayList<>(openDownloadings);
                 openDownloadingsCopy.stream().filter(dc -> dc.getDownloadModel().equals(dm))
                         .forEach(DetailsController::closeStage);
@@ -343,7 +349,7 @@ public class DownloadOpUtils {
         var fileSize = urlModel.fileSize();
         dm.setUri(url);
         try {
-            var conn = DownloadUtils.connect(url, null);
+            var conn = DownloadUtils.connect(url, null, true);
             var canResume = DownloadUtils.canResume(conn);
             dm.setResumable(canResume);
             dm.setChunks(canResume ? maxChunks(fileSize) : 0);

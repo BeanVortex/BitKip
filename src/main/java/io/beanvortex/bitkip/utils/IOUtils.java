@@ -438,7 +438,7 @@ public class IOUtils {
             var chunks = Validations.maxChunks(Long.MAX_VALUE);
             var allDownloadsQueue = QueuesRepo.findByName(ALL_DOWNLOADS_QUEUE, false);
             var firstUrl = lines.getFirst();
-            var connection = DownloadUtils.connect(firstUrl, null);
+            var connection = DownloadUtils.connect(firstUrl, null, true);
             var firstFileName = DownloadUtils.extractFileName(firstUrl, connection);
             var secondaryQueue = BatchDownload.getSecondaryQueueByFileName(firstFileName);
             var path = DownloadUtils.determineLocation(firstFileName);

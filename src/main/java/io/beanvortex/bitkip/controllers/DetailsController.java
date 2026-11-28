@@ -26,6 +26,7 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import lombok.Getter;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.controlsfx.control.Notifications;
 import org.controlsfx.control.PopOver;
@@ -59,8 +60,29 @@ public class DetailsController implements FXMLController {
     @FXML
     private ProgressBar downloadProgress;
     @FXML
-    private Label nameLbl, queueLbl, remainingLbl, locationLbl, progressLbl, resumableLbl, chunksLbl,
-            statusLbl, speedLbl, downloadedOfLbl, downloadedBytes;
+    private Label nameLbl;
+    @FXML
+    private Label queueLbl;
+    @FXML
+    private Label remainingLbl;
+    @FXML
+    private Label locationLbl;
+    @FXML
+    private Label progressLbl;
+    @FXML
+    private Label resumableLbl;
+    @FXML
+    private Label chunksLbl;
+    @FXML
+    private Label statusLbl;
+    @Getter
+    @FXML
+    private Label speedLbl;
+    @Getter
+    @FXML
+    private Label downloadedOfLbl;
+    @FXML
+    private Label downloadedBytes;
     @FXML
     private Button controlBtn, openFolderBtn;
     @FXML
@@ -170,7 +192,7 @@ public class DetailsController implements FXMLController {
 
     private void bytesDownloadedListener(DownloadTask dt) {
         if (dm.getSize() != -1)
-            dt.valueProperty().addListener((ob, o, bytes) -> {
+            dt.valueProperty().addListener((_, o, bytes) -> {
                 if (!isPaused.get()) {
                     if (o == null)
                         o = bytes;
@@ -200,7 +222,7 @@ public class DetailsController implements FXMLController {
                 }
             });
         else
-            dt.valueProperty().addListener((ob, o, bytes) -> {
+            dt.valueProperty().addListener((_, _, bytes) -> {
                 if (!isPaused.get()) {
                     dm.setDownloadStatus(DownloadStatus.Downloading);
                     dm.setDownloaded(bytes);
@@ -213,7 +235,7 @@ public class DetailsController implements FXMLController {
     }
 
     private void progressListener(DownloadTask dt) {
-        dt.progressProperty().addListener((o, old, progress) -> {
+        dt.progressProperty().addListener((_, _, progress) -> {
             downloadProgress.setProgress(progress.floatValue());
             progressLbl.setText("Progress: %.2f%%".formatted(progress.floatValue() * 100));
         });
@@ -223,30 +245,30 @@ public class DetailsController implements FXMLController {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         remainingLbl.setText("Remaining: Paused");
-        isPaused.addListener((o, ol, newValue) -> {
+        isPaused.addListener((_, _, newValue) -> {
             if (!Platform.isFxApplicationThread())
                 Platform.runLater(() -> updatePause(newValue));
             else updatePause(newValue);
         });
-        openSwitch.selectedProperty().addListener((o, old, newVal) -> {
+        openSwitch.selectedProperty().addListener((_, _, newVal) -> {
             dm.setOpenAfterComplete(newVal);
             DownloadsRepo.updateDownloadOpenAfterComplete(dm);
         });
-        showSwitch.selectedProperty().addListener((o, old, newVal) -> {
+        showSwitch.selectedProperty().addListener((_, _, newVal) -> {
             dm.setShowCompleteDialog(newVal);
             DownloadsRepo.updateDownloadShowCompleteDialog(dm);
         });
         linkPopover.setAnimated(true);
         linkPopover.setContentNode(new Label("Copied"));
-        link.setOnMouseExited(event -> linkPopover.hide());
+        link.setOnMouseExited(_ -> linkPopover.hide());
         turnOffCombo.setItems(FXCollections.observableArrayList(TurnOffMode.NOTHING, TurnOffMode.SLEEP, TurnOffMode.TURN_OFF));
         speedApplyBtn.setGraphic(new FontIcon());
         speedApplyBtn.setVisible(false);
         speedApplyBtn.setDisable(true);
         allBytesBtn.setVisible(false);
         allBytesBtn.setDisable(true);
-        bytesField.textProperty().addListener(o -> onBytesChanged());
-        speedField.textProperty().addListener(o -> onSpeedChanged());
+        bytesField.textProperty().addListener(_ -> onBytesChanged());
+        speedField.textProperty().addListener(_ -> onSpeedChanged());
         usernameField.getParent().setVisible(false);
         passwordField.getParent().setVisible(false);
     }
@@ -285,8 +307,9 @@ public class DetailsController implements FXMLController {
             return;
         }
         Runnable graphicalPause = () -> {
-            mainTableUtils.refreshTable();
             isPaused.set(true);
+            dm.setDownloadStatus(DownloadStatus.Paused);
+            mainTableUtils.refreshTable();
         };
         if (isPaused.get()) {
             statusLbl.setText("Status: " + DownloadStatus.Trying);
@@ -353,7 +376,7 @@ public class DetailsController implements FXMLController {
     }
 
     private void initDragAndDrop(DownloadModel download) {
-        drag.setOnDragDetected(me -> {
+        drag.setOnDragDetected(_ -> {
             Dragboard db = drag.startDragAndDrop(TransferMode.ANY);
 
             File f = new File(download.getFilePath());
@@ -467,11 +490,4 @@ public class DetailsController implements FXMLController {
         controlBtn.setDisable(disable);
     }
 
-    public Label getSpeedLbl() {
-        return speedLbl;
-    }
-
-    public Label getDownloadedOfLbl() {
-        return downloadedOfLbl;
-    }
 }

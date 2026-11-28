@@ -24,7 +24,7 @@
     <VBox styleClass="padding_5" spacing="10">
         <HBox spacing="5" alignment="CENTER_LEFT">
             <Label text="Change queue for all"/>
-            <ComboBox fx:id="comboQueue"/>
+            <ComboBox fx:id="queueCombo"/>
             <Button fx:id="newQueue" onAction="#onNewQueue"/>
         </HBox>
 

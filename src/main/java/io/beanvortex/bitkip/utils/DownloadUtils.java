@@ -34,12 +34,14 @@ import static io.beanvortex.bitkip.utils.Validations.maxChunks;
 public class DownloadUtils {
 
 
-    public static HttpURLConnection connect(String uri, Credentials credentials) throws IOException {
+    public static HttpURLConnection connect(String uri, Credentials credentials, boolean isHead) throws IOException {
         if (uri.isBlank())
             throw new IllegalArgumentException("URL is blank");
         uri = Validations.fixURIChars(uri);
         var url = URI.create(uri).toURL();
         var conn = (HttpURLConnection) url.openConnection();
+        if (isHead)
+            conn.setRequestMethod("HEAD");
         if (credentials != null && credentials.isOk())
             conn.setRequestProperty("Authorization", "Basic " + credentials.base64Encoded());
         conn.setConnectTimeout(connectionTimeout);
@@ -50,21 +52,27 @@ public class DownloadUtils {
     }
 
 
-    public static HttpURLConnection connectWithInternetCheck(String uri, Credentials credentials) {
+    public static HttpURLConnection connectWithInternetCheck(String uri, Credentials credentials, boolean isHead) {
         try {
             if (uri.isBlank())
                 throw new IllegalArgumentException("URL is blank");
             uri = Validations.fixURIChars(uri);
             var url = URI.create(uri).toURL();
             var testCon = (HttpURLConnection) url.openConnection();
-            testCon.setConnectTimeout(2000);
-            testCon.connect();
-            return connect(uri, credentials);
+            testCon.setConnectTimeout(connectionTimeout);
+            testCon.setReadTimeout(connectionTimeout);
+            testCon.setRequestMethod("HEAD");
+            if (userAgentEnabled)
+                testCon.setRequestProperty("User-Agent", userAgent);
+            int code = testCon.getResponseCode();
+            if (code >= 400) {
+                throw new RuntimeException("URL returned HTTP " + code);
+            }
+            return connect(uri, credentials, isHead);
         } catch (IOException e) {
             var msg = "Connection or read timeout. Connect to the internet or check the url: " + e.getMessage();
             throw new RuntimeException(msg);
         }
-
     }
 
     public static long getFileSize(HttpURLConnection connection) {
@@ -120,7 +128,7 @@ public class DownloadUtils {
         return CompletableFuture.supplyAsync(() -> {
             if (finalConnection[0] == null) {
                 try {
-                    finalConnection[0] = connect(urlField.getText(), dm.getCredentials());
+                    finalConnection[0] = connect(urlField.getText(), dm.getCredentials(), true);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -159,8 +167,10 @@ public class DownloadUtils {
             if (start != -1) {
                 start += 9;
                 var afterEquals = raw.substring(start);
-                var firstPart = afterEquals.split(";")[0].trim();
-                return firstPart.replace("\"", "");
+                if (!afterEquals.isBlank()) {
+                    var firstPart = afterEquals.split(";")[0].trim();
+                    return firstPart.replace("\"", "");
+                }
             }
         }
 
@@ -183,7 +193,7 @@ public class DownloadUtils {
         return CompletableFuture.supplyAsync(() -> {
             if (finalConnection[0] == null) {
                 try {
-                    finalConnection[0] = connect(link, dm.getCredentials());
+                    finalConnection[0] = connect(link, dm.getCredentials(), true);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -233,12 +243,12 @@ public class DownloadUtils {
         pop.setAutoHide(true);
         for (int i = 0; i < questionButtons.length; i++) {
             var finalI = i;
-            questionButtons[i].setOnAction(e -> {
+            questionButtons[i].setOnAction(_ -> {
                 pop.setContentNode(new Label(contents[finalI]));
                 if (pop.isShowing()) pop.hide();
                 else pop.show(questionButtons[finalI]);
             });
-            questionButtons[i].setOnMouseExited(e -> pop.hide());
+            questionButtons[i].setOnMouseExited(_ -> pop.hide());
         }
     }
 
@@ -329,12 +339,14 @@ public class DownloadUtils {
                 path += File.separator;
             if (!locationField.getText().equals(path))
                 locationField.setText(path);
+            locationField.setDisable(true);
             openLocation.setDisable(true);
             lastLocationCheck.setDisable(true);
             lastLocationCheck.setSelected(false);
         } else {
             setLocationAndQueue(locationField, filename, dm);
             openLocation.setDisable(false);
+            locationField.setDisable(false);
             lastLocationCheck.setDisable(false);
         }
     }

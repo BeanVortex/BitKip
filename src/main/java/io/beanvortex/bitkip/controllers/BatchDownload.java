@@ -75,7 +75,7 @@ public class BatchDownload implements QueueObserver {
             queues = QueuesRepo.getAllQueues(false, false);
         queues = queues.stream().filter(QueueModel::isCanAddDownload).toList();
         queueCombo.getItems().addAll(queues);
-        queueCombo.setValue(queues.get(0));
+        queueCombo.setValue(queues.getFirst());
         errorLabel.setVisible(false);
         checkBtn.setDisable(true);
         usernameField.getParent().setManaged(false);
@@ -83,7 +83,7 @@ public class BatchDownload implements QueueObserver {
         passwordField.getParent().setManaged(false);
         passwordField.getParent().setVisible(false);
         refreshBtn.setGraphic(new FontIcon());
-        refreshBtn.setOnAction(e -> autoFillLocation());
+        refreshBtn.setOnAction(_ -> autoFillLocation());
         if (AppConfigs.lastSavedDir == null)
             lastLocationCheck.setDisable(true);
         Validations.prepareLinkFromClipboard(urlField);
@@ -98,15 +98,15 @@ public class BatchDownload implements QueueObserver {
         };
         DownloadUtils.initPopOvers(questionBtns, contents);
         autoFillLocation();
-        queueCombo.getSelectionModel().selectedIndexProperty().addListener(observable -> onQueueChanged());
-        startField.textProperty().addListener(o -> autoFillLocation());
-        endField.textProperty().addListener(o -> autoFillLocation());
-        urlField.textProperty().addListener((o, ol, n) -> {
+        queueCombo.getSelectionModel().selectedIndexProperty().addListener(_ -> onQueueChanged());
+        startField.textProperty().addListener(_ -> autoFillLocation());
+        endField.textProperty().addListener(_ -> autoFillLocation());
+        urlField.textProperty().addListener((_, _, n) -> {
             if (n.isBlank())
                 DownloadUtils.disableControlsAndShowError("URL is blank", errorLabel, checkBtn, null);
             else autoFillLocation();
         });
-        locationField.textProperty().addListener((o, ol, n) -> {
+        locationField.textProperty().addListener((_, _, n) -> {
             if (n.isBlank())
                 DownloadUtils.disableControlsAndShowError("Location is blank", errorLabel, checkBtn, null);
             else onOfflineFieldsChanged();
@@ -127,14 +127,14 @@ public class BatchDownload implements QueueObserver {
             var start = Integer.parseInt(startField.getText());
             var end = Integer.parseInt(endField.getText());
             var links = generateLinks(url, start, end, Integer.parseInt(chunksField.getText()), true);
-            var link = links.get(0);
+            var link = links.getFirst();
             tempLink = link;
             var credential = new Credentials(usernameField.getText(), passwordField.getText());
-            var connection = DownloadUtils.connect(link.getUri(), credential);
+            var connection = DownloadUtils.connect(link.getUri(), credential, true);
             var fileNameLocationFuture = CompletableFuture.supplyAsync(() -> DownloadUtils.extractFileName(link.getUri(), connection))
                     .thenAccept(this::setLocation);
             fileNameLocationFuture
-                    .whenComplete((unused, throwable) ->
+                    .whenComplete((_, _) ->
                             handleError(() -> DownloadUtils.checkIfFileIsOKToSave(locationField.getText(),
                                     tempLink.getName(), null, checkBtn, lastLocationCheck), errorLabel))
                     .exceptionally(throwable -> {
@@ -347,7 +347,7 @@ public class BatchDownload implements QueueObserver {
         queues = queues.stream().filter(QueueModel::isCanAddDownload).toList();
         queueCombo.getItems().clear();
         queueCombo.getItems().addAll(queues);
-        queueCombo.setValue(queues.get(0));
+        queueCombo.setValue(queues.getFirst());
     }
 
     @FXML
