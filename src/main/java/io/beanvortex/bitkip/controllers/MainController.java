@@ -10,6 +10,7 @@ import io.beanvortex.bitkip.models.DownloadModel;
 import io.beanvortex.bitkip.models.DownloadStatus;
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -29,6 +30,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import static io.beanvortex.bitkip.BitKip.getResource;
 import static io.beanvortex.bitkip.config.AppConfigs.selectedQueue;
 import static io.beanvortex.bitkip.utils.Defaults.ALL_DOWNLOADS_QUEUE;
+import static io.beanvortex.bitkip.utils.ShortcutUtils.*;
+import static io.beanvortex.bitkip.utils.ShortcutUtils.QUIT_KEY;
 
 
 public class MainController implements FXMLController, QueueObserver {
@@ -84,6 +87,7 @@ public class MainController implements FXMLController, QueueObserver {
         }
         MenuUtils.initFileMenu(menuFile);
         MenuUtils.initOperationMenu(operationMenu);
+        registerMenuShortcuts();
         logsBtn.setOnAction(_ -> FxUtils.newLogsStage());
         installExBtn.setOnAction(_ -> MoreUtils.downloadExtension());
         aboutBtn.setOnAction(_ -> FxUtils.newAboutStage());
@@ -97,6 +101,15 @@ public class MainController implements FXMLController, QueueObserver {
             var foundItems = DownloadsRepo.searchLike(n, selectedQueue);
             mainTableUtils.setDownloads(normalizeDownloadsList(foundItems), true);
         });
+    }
+
+    private void registerMenuShortcuts(){
+        var scene = contentTable.getScene();
+        scene.getAccelerators().put(NEW_DOWNLOAD_KEY, () -> DownloadOpUtils.newDownload(true));
+        scene.getAccelerators().put(NEW_BATCH_KEY, () -> DownloadOpUtils.newDownload(false));
+        scene.getAccelerators().put(SETTINGS_KEY, () -> FxUtils.newSettingsStage(false, null));
+        scene.getAccelerators().put(QUIT_KEY, Platform::exit);
+        scene.getAccelerators().put(NEW_QUEUE_KEY, FxUtils::newQueueStage);
     }
 
     @Override

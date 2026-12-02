@@ -405,7 +405,7 @@ public class DetailsController implements FXMLController {
 
     @FXML
     private void onFolderOpen() {
-        DownloadOpUtils.openContainingFolder(dm.getFilePath());
+        DownloadOpUtils.openContainingFolder(dm);
         stage.close();
     }
 

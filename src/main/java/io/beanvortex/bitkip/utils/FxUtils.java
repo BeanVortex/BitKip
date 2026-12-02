@@ -20,6 +20,7 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.stage.Stage;
+import org.controlsfx.control.Notifications;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -524,10 +525,16 @@ public class FxUtils {
     }
 
     public static void setClipboard(String value) {
+        if (value == null || value.isBlank())
+            return;
         var clip = Clipboard.getSystemClipboard();
         var content = new ClipboardContent();
         content.putString(value);
         clip.setContent(content);
+        Notifications.create()
+            .title("Copied to clipboard")
+            .text(value)
+            .showInformation();
         log.info("Clipboard set : {}", content);
     }
 

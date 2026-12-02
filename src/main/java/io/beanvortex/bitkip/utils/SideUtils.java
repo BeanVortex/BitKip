@@ -69,13 +69,13 @@ public class SideUtils {
                     QueueUtils.deleteQueue(itemName);
             }
         });
-        sideTree.setOnMousePressed(event -> sideTree.setContextMenu(null));
+        sideTree.setOnMousePressed(_ -> sideTree.setContextMenu(null));
 
     }
 
     private static void enableDragAndDrop(TreeView<String> treeView) {
         // Set cell factory to handle drag events
-        treeView.setCellFactory(tv -> {
+        treeView.setCellFactory(_ -> {
             var cell = new TreeCell<String>() {
                 @Override
                 protected void updateItem(String item, boolean empty) {
@@ -225,9 +225,8 @@ public class SideUtils {
         newQueueLbl.setPrefWidth(150);
         var menuItem = new MenuItem();
         menuItem.setGraphic(newQueueLbl);
-        menuItem.setAccelerator(NEW_QUEUE_KEY);
         cMenu.getItems().add(menuItem);
-        menuItem.setOnAction(e -> newQueueStage());
+        menuItem.setOnAction(_ -> newQueueStage());
         return cMenu;
     }
 
@@ -237,9 +236,8 @@ public class SideUtils {
         newQueueLbl.setPrefWidth(150);
         var menuItem = new MenuItem();
         menuItem.setGraphic(newQueueLbl);
-        menuItem.setAccelerator(PAUSE_ALL_KEY);
         cMenu.getItems().add(menuItem);
-        menuItem.setOnAction(e -> DownloadOpUtils.pauseAllDownloads());
+        menuItem.setOnAction(_ -> DownloadOpUtils.pauseAllDownloads());
         return cMenu;
     }
 
@@ -258,7 +256,7 @@ public class SideUtils {
             lbls = List.of(startQueueLbl, stopQueueLbl, queueSettingLbl, openFolderLbl, exportLbl);
         else {
             lbls = List.of(startQueueLbl, stopQueueLbl, queueSettingLbl, openFolderLbl, exportLbl, deleteLbl);
-            keys = Arrays.asList(null, null, null, OPEN_FOLDER_KEY, null, DELETE_KEY);
+            keys = Arrays.asList(null, null, null, null, null, DELETE_KEY);
         }
         var menuItems = MenuUtils.createMapMenuItems(lbls, keys);
         cMenu.getItems().addAll(menuItems.values());
@@ -268,13 +266,13 @@ public class SideUtils {
         menuItems.get(startQueueLbl).setDisable(startedQueues.contains(startedQueue));
         menuItems.get(stopQueueLbl).setDisable(!startedQueues.contains(startedQueue));
         menuItems.get(openFolderLbl).setDisable(qm.getName().equals(ALL_DOWNLOADS_QUEUE) || !qm.hasFolder());
-        menuItems.get(startQueueLbl).setOnAction(e -> QueueUtils.startQueue(startedQueue, true));
-        menuItems.get(stopQueueLbl).setOnAction(e -> QueueUtils.stopQueue(startedQueue));
-        menuItems.get(queueSettingLbl).setOnAction(e -> FxUtils.newSettingsStage(true, qm));
-        menuItems.get(openFolderLbl).setOnAction(e -> openQueueFolder(qm));
-        menuItems.get(exportLbl).setOnAction(e -> DownloadOpUtils.exportLinks(qm.getName()));
+        menuItems.get(startQueueLbl).setOnAction(_ -> QueueUtils.startQueue(startedQueue, true));
+        menuItems.get(stopQueueLbl).setOnAction(_ -> QueueUtils.stopQueue(startedQueue));
+        menuItems.get(queueSettingLbl).setOnAction(_ -> FxUtils.newSettingsStage(true, qm));
+        menuItems.get(openFolderLbl).setOnAction(_ -> openQueueFolder(qm));
+        menuItems.get(exportLbl).setOnAction(_ -> DownloadOpUtils.exportLinks(qm.getName()));
         if (menuItems.containsKey(deleteLbl))
-            menuItems.get(deleteLbl).setOnAction(e -> QueueUtils.deleteQueue(itemName));
+            menuItems.get(deleteLbl).setOnAction(_ -> QueueUtils.deleteQueue(itemName));
         return cMenu;
     }
 
@@ -287,7 +285,7 @@ public class SideUtils {
 
     private static List<DownloadModel> fetchDownloadsOfQueue(String queueName, Predicate<? super DownloadModel> condition) {
         if (condition == null)
-            condition = dm -> true;
+            condition = _ -> true;
         var queue = QueuesRepo.findByName(queueName, true);
         selectedQueue = queue;
         return queue.getDownloads()

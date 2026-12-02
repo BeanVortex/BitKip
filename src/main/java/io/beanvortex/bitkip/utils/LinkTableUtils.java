@@ -24,6 +24,7 @@ import static io.beanvortex.bitkip.config.AppConfigs.queuesPath;
 import static io.beanvortex.bitkip.config.observers.QueueSubject.getQueues;
 import static io.beanvortex.bitkip.utils.Defaults.ALL_DOWNLOADS_QUEUE;
 import static io.beanvortex.bitkip.utils.Defaults.staticQueueNames;
+import static io.beanvortex.bitkip.utils.ShortcutUtils.F5_KEY;
 
 public class LinkTableUtils {
 
@@ -103,6 +104,7 @@ public class LinkTableUtils {
             table.getItems().removeAll(notObservedDms);
         };
         stage.getScene().getAccelerators().put(DEL, delete);
+        stage.getScene().getAccelerators().put(F5_KEY, () -> linksConsumer.accept(table.getSelectionModel().getSelectedItems()));
     }
 
     private Callback<TableView<LinkModel>, TableRow<LinkModel>> getTableViewTableRowCallback() {
@@ -115,7 +117,7 @@ public class LinkTableUtils {
                     var refreshLbl = new Label("refresh");
                     var deleteLbl = new Label("delete");
                     var lbls = List.of(refreshLbl, deleteLbl);
-                    var keyCodes = List.of(new KeyCodeCombination(KeyCode.F5), DEL);
+                    var keyCodes = List.of(F5_KEY, DEL);
                     var menuItems = MenuUtils.createMapMenuItems(lbls, keyCodes);
                     cMenu.getItems().addAll(menuItems.values());
                     menuItems.get(refreshLbl).setOnAction(_ -> linksConsumer.accept(links));

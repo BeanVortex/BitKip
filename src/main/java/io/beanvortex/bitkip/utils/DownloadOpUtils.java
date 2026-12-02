@@ -271,10 +271,16 @@ public class DownloadOpUtils {
         return processBuilder;
     }
 
-    public static void openContainingFolder(String path) {
+    public static void openContainingFolder(DownloadModel dm) {
+        if (dm == null)
+            return;
+        openContainingFolder (dm.getFilePath());
+    }
+
+    public static void openContainingFolder(String filePath) {
         try {
             var desktop = Desktop.getDesktop();
-            File file = new File(path);
+            File file = new File(filePath);
             if (desktop.isSupported(Desktop.Action.OPEN)) {
                 log.info("Opening containing folder");
                 if (isWindows()) {

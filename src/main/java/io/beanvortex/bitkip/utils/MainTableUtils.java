@@ -161,7 +161,7 @@ public class MainTableUtils {
                 deleteLbl, deleteWithFileLbl);
         var keyCodes = Arrays.asList(OPEN_KEY, OPEN_FOLDER_KEY, RESUME_KEY,
                 PAUSE_KEY, PAUSE_ALL_KEY, REFRESH_KEY, COPY_KEY, RESTART_KEY, DETAILS_KEY, null,
-                LOCATION_KEY, null, null, null, DELETE_KEY, DELETE_FILE_KEY);
+                LOCATION_KEY, EXPORT_KEY, null, null, DELETE_KEY, DELETE_FILE_KEY);
         var menuItems = MenuUtils.createMapMenuItems(lbls, keyCodes);
 
         var addToQueueMenu = new Menu();
@@ -221,15 +221,16 @@ public class MainTableUtils {
     private void registerShortcuts(){
         var scene = contentTable.getScene();
         scene.getAccelerators().put(OPEN_KEY, () -> DownloadOpUtils.openFiles(getSelected()));
-        scene.getAccelerators().put(OPEN_FOLDER_KEY, () -> DownloadOpUtils.openContainingFolder(getSelected().getFirst().getFilePath()));
+        scene.getAccelerators().put(OPEN_FOLDER_KEY, () -> DownloadOpUtils.openContainingFolder(getSelected().isEmpty() ? null: getSelected().getFirst()));
         scene.getAccelerators().put(RESUME_KEY, () -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, null));
         scene.getAccelerators().put(PAUSE_KEY, () -> DownloadOpUtils.pauseDownloads(getSelected()));
         scene.getAccelerators().put(PAUSE_ALL_KEY, DownloadOpUtils::pauseAllDownloads);
         scene.getAccelerators().put(REFRESH_KEY, () -> DownloadOpUtils.refreshDownload(getSelected()));
-        scene.getAccelerators().put(COPY_KEY, () -> FxUtils.setClipboard(getSelected().getFirst().getUri()));
+        scene.getAccelerators().put(COPY_KEY, () -> FxUtils.setClipboard(getSelected().isEmpty() ? null: getSelected().getFirst().getUri()));
         scene.getAccelerators().put(RESTART_KEY, () -> DownloadOpUtils.restartDownloads(getSelected(), null));
         scene.getAccelerators().put(DETAILS_KEY, () -> getSelected().forEach(FxUtils::newDetailsStage));
         scene.getAccelerators().put(LOCATION_KEY, () -> DownloadOpUtils.changeLocation(getSelected(), (Stage) scene.getWindow()));
+        scene.getAccelerators().put(EXPORT_KEY, () -> DownloadOpUtils.exportLinks(getSelectedUrls()));
         scene.getAccelerators().put(DELETE_KEY, () -> DownloadOpUtils.deleteDownloads(getSelected(), false));
         scene.getAccelerators().put(DELETE_FILE_KEY, () -> DownloadOpUtils.deleteDownloads(getSelected(), true));
     }
