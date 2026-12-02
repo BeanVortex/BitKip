@@ -318,7 +318,7 @@ public class DownloadUtils {
     }
 
 
-    public static String selectLocation(Stage stage) {
+    public static String selectLocation(Stage stage, boolean showNotification) {
         var dirChooser = new DirectoryChooser();
         dirChooser.setTitle("Select file's save location");
         String folderPath = lastSavedDir == null
@@ -337,10 +337,11 @@ public class DownloadUtils {
             }
             return path;
         }
-        Notifications.create()
-                .title("No Directory")
-                .text("Location is wrong!")
-                .showError();
+        if (showNotification)
+            Notifications.create()
+                    .title("No Directory")
+                    .text("Location is wrong!")
+                    .showError();
         return null;
     }
 

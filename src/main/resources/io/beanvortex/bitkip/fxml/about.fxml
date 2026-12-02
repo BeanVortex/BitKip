@@ -40,7 +40,7 @@
     </Accordion>
 
     <VBox alignment="CENTER">
-        <Label styleClass="settingDescription" text="Developed by BeanVortex 2025"/>
+        <Label styleClass="settingDescription" text="BeanVortex 2027"/>
         <Hyperlink text="https://github.com/BeanVortex/BitKip" onAction="#openGithubPage"/>
     </VBox>
 </VBox>

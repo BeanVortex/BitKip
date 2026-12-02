@@ -1,10 +1,7 @@
 package io.beanvortex.bitkip.controllers;
 
 import io.beanvortex.bitkip.repo.DownloadsRepo;
-import io.beanvortex.bitkip.utils.DownloadOpUtils;
-import io.beanvortex.bitkip.utils.MainTableUtils;
-import io.beanvortex.bitkip.utils.MenuUtils;
-import io.beanvortex.bitkip.utils.SideUtils;
+import io.beanvortex.bitkip.utils.*;
 import io.beanvortex.bitkip.config.AppConfigs;
 import io.beanvortex.bitkip.config.observers.QueueObserver;
 import io.beanvortex.bitkip.config.observers.QueueSubject;
@@ -41,7 +38,7 @@ public class MainController implements FXMLController, QueueObserver {
     @FXML
     private TreeView<String> sideTree;
     @FXML
-    private Button newDownloadBtn, menuFile, operationMenu, moreBtn, clearSearchBtn;
+    private Button newDownloadBtn, menuFile, operationMenu, clearSearchBtn, logsBtn, installExBtn, aboutBtn;
     @FXML
     private TableView<DownloadModel> contentTable;
     @FXML
@@ -70,11 +67,11 @@ public class MainController implements FXMLController, QueueObserver {
         AppConfigs.mainTableUtils = mainTableUtils;
         mainTableUtils.tableInits();
         initSides();
-        stage.widthProperty().addListener((ob, o, n) -> {
+        stage.widthProperty().addListener((_, _, n) -> {
             contentTable.setPrefWidth(n.doubleValue() + 90);
             toolbar.setPrefWidth(n.longValue());
         });
-        stage.heightProperty().addListener((ob, o, n) ->
+        stage.heightProperty().addListener((_, _, n) ->
                 sideTree.setPrefHeight(n.doubleValue() - toolbar.getPrefHeight()));
         hideClearSearchBtn(true);
 
@@ -87,8 +84,11 @@ public class MainController implements FXMLController, QueueObserver {
         }
         MenuUtils.initFileMenu(menuFile);
         MenuUtils.initOperationMenu(operationMenu);
-        MenuUtils.initMoreMenu(moreBtn, contentTable);
-        searchField.textProperty().addListener((o, ol, n) -> {
+        logsBtn.setOnAction(_ -> FxUtils.newLogsStage());
+        installExBtn.setOnAction(_ -> MoreUtils.downloadExtension());
+        aboutBtn.setOnAction(_ -> FxUtils.newAboutStage());
+
+        searchField.textProperty().addListener((_, _, n) -> {
             hideClearSearchBtn(n.isEmpty());
             if (n.length() < 3) {
                 mainTableUtils.setDownloads(normalizeDownloadsList(selectedQueue.getDownloads()), true);
@@ -113,7 +113,7 @@ public class MainController implements FXMLController, QueueObserver {
         if (queues.isEmpty())
             queues = QueuesRepo.getAllQueues(false, true);
 
-        sideTree.focusedProperty().addListener(o -> mainTableUtils.clearSelection());
+        sideTree.focusedProperty().addListener(_ -> mainTableUtils.clearSelection());
         SideUtils.prepareSideTree(sideTree, queues, searchField);
 
     }
@@ -151,7 +151,7 @@ public class MainController implements FXMLController, QueueObserver {
                 transition.play();
             }
         });
-        stage.heightProperty().addListener((observable, oldValue, newValue) -> {
+        stage.heightProperty().addListener((_, _, _) -> {
             var sb = (ScrollBar) contentTable.lookup(".scroll-bar:vertical");
             if (sb != null && !sb.isVisible()) {
                 if (newDownloadBtn.getTranslateY() == 100)

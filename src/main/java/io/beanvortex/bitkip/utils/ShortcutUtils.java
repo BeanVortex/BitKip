@@ -21,7 +21,7 @@ public class ShortcutUtils {
     public static final KeyCodeCombination COPY_KEY = new KeyCodeCombination(KeyCode.C, KeyCombination.CONTROL_DOWN);
     public static final KeyCodeCombination LOCATION_KEY = new KeyCodeCombination(KeyCode.L, KeyCombination.CONTROL_DOWN);
     public static final KeyCodeCombination EXPORT_KEY = new KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN);
-    public static final KeyCodeCombination DELETE_FILE_KEY = new KeyCodeCombination(KeyCode.DELETE, KeyCombination.CONTROL_DOWN);
+    public static final KeyCodeCombination DELETE_FILE_KEY = new KeyCodeCombination(KeyCode.DELETE, KeyCombination.SHIFT_DOWN);
     public static final KeyCodeCombination DELETE_KEY = new KeyCodeCombination(KeyCode.DELETE);
     public static final KeyCodeCombination NEW_QUEUE_KEY = new KeyCodeCombination(KeyCode.N, KeyCombination.SHIFT_DOWN);
 

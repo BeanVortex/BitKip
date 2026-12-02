@@ -65,7 +65,7 @@ public class FxUtils {
         ChangeCredentialsController controller = loader.getController();
         controller.setStage(stage);
         getThemeSubject().addObserver(controller, scene);
-        stage.setOnCloseRequest(e -> getThemeSubject().removeObserver(controller));
+        stage.setOnCloseRequest(_ -> getThemeSubject().removeObserver(controller));
         controller.setDownloads(dms);
         stage.showAndWait();
     }
@@ -152,7 +152,7 @@ public class FxUtils {
         FXMLController controller = loader.getController();
         getThemeSubject().addObserver(controller, scene);
         controller.setStage(stage);
-        stage.setOnCloseRequest(e -> getThemeSubject().removeObserver(controller));
+        stage.setOnCloseRequest(_ -> getThemeSubject().removeObserver(controller));
         stage.showAndWait();
     }
 
@@ -186,7 +186,7 @@ public class FxUtils {
         FXMLController controller = loader.getController();
         getThemeSubject().addObserver(controller, scene);
         controller.setStage(stage);
-        stage.setOnCloseRequest(e -> {
+        stage.setOnCloseRequest(_ -> {
             openStages.remove(key);
             getThemeSubject().removeObserver(controller);
         });
@@ -276,7 +276,7 @@ public class FxUtils {
         openDownloadings.add(controller);
         getThemeSubject().addObserver(controller, scene);
         controller.setDownloadModel(dm);
-        stage.setOnCloseRequest(e -> {
+        stage.setOnCloseRequest(_ -> {
             openDownloadings.remove(controller);
             getThemeSubject().removeObserver(controller);
         });
@@ -306,7 +306,7 @@ public class FxUtils {
         controller.setStage(stage);
         controller.setData(links);
         controller.setCredential(credentials);
-        stage.setOnCloseRequest(e -> {
+        stage.setOnCloseRequest(_ -> {
             getThemeSubject().removeObserver(controller);
             getQueueSubject().removeObserver(controller);
         });
@@ -337,7 +337,7 @@ public class FxUtils {
         RefreshController controller = loader.getController();
         controller.setStage(stage);
         getThemeSubject().addObserver(controller, scene);
-        stage.setOnCloseRequest(e -> getThemeSubject().removeObserver(controller));
+        stage.setOnCloseRequest(_ -> getThemeSubject().removeObserver(controller));
         controller.setDownload(dm);
         stage.showAndWait();
     }
@@ -372,21 +372,30 @@ public class FxUtils {
     public static boolean askWarning(String header, String content) {
         var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
         var no = new ButtonType("No", ButtonBar.ButtonData.NO);
-        return askWarning(header, content, yes, no);
+        return askWarning("Are you sure?", header, content, yes, no);
+    }
+    public static boolean askRed(String header, String content) {
+        var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
+        var no = new ButtonType("No", ButtonBar.ButtonData.NO);
+        return askRed("Caution", header, content, yes, no);
     }
 
-    public static boolean askWarning(String header, String content, ButtonType primary, ButtonType secondary) {
-        return askWithDialog(Alert.AlertType.WARNING, header, content, primary, secondary);
+    public static boolean askRed(String title, String header, String content, ButtonType primary, ButtonType secondary) {
+        return askWithDialog(Alert.AlertType.ERROR, title, header, content, primary, secondary);
     }
 
-    public static boolean askWithDialog(Alert.AlertType alertType, String header, String content,
+    public static boolean askWarning(String title, String header, String content, ButtonType primary, ButtonType secondary) {
+        return askWithDialog(Alert.AlertType.WARNING, title, header, content, primary, secondary);
+    }
+
+    public static boolean askWithDialog(Alert.AlertType alertType, String title, String header, String content,
                                         ButtonType primary, ButtonType secondary) {
         Alert alert;
         if (secondary == null)
             alert = new Alert(alertType, content, primary);
         else
             alert = new Alert(alertType, content, primary, secondary);
-        alert.setTitle(alertType.name());
+        alert.setTitle(title);
         alert.setHeaderText(header);
         return showAlert(primary, secondary, alert);
     }
@@ -461,7 +470,7 @@ public class FxUtils {
             } catch (InterruptedException ignore) {
             }
         });
-        dialog.setOnCloseRequest(e -> service.shutdownNow());
+        dialog.setOnCloseRequest(_ -> service.shutdownNow());
         var container = new VBox();
         container.setAlignment(Pos.CENTER);
         container.setStyle("-fx-padding: 10");
@@ -494,7 +503,7 @@ public class FxUtils {
                 link.setText(asset.title());
             else
                 link.setText(asset.title() + " / " + asset.size());
-            link.setOnAction(e -> {
+            link.setOnAction(_ -> {
                 setClipboard(asset.link());
                 newDownloadStage(true, null);
                 dialog.close();
@@ -544,7 +553,7 @@ public class FxUtils {
         if (logoPath != null)
             stage.getIcons().add(new Image(logoPath.toExternalForm()));
         ThemeObserver.updateThemeNotObserved(stage.getScene());
-        fileMoveTask.progressProperty().addListener((o, ol, n) -> {
+        fileMoveTask.progressProperty().addListener((_, _, n) -> {
             progressBar.setProgress(n.doubleValue());
             if (n.doubleValue() == 1) {
                 dialog.setResult(true);

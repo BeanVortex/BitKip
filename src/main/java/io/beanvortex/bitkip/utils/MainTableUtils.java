@@ -11,6 +11,7 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.*;
 import javafx.scene.text.Text;
+import javafx.stage.Stage;
 import javafx.util.Callback;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 
@@ -84,6 +85,7 @@ public class MainTableUtils {
         contentTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         contentTable.setOnMouseClicked(onItemsClicked());
         contentTable.setRowFactory(getTableViewTableRowCallback());
+        registerShortcuts();
     }
 
     private void initDragDrop(TableRow<DownloadModel> row) {
@@ -121,19 +123,17 @@ public class MainTableUtils {
 
     private Callback<TableView<DownloadModel>, TableRow<DownloadModel>> getTableViewTableRowCallback() {
 
-        return param -> {
+        return _ -> {
             var row = new TableRow<DownloadModel>();
-
-            row.setOnMouseClicked(event -> {
-                var selectedItems = getSelected();
-                var cMenu = createMenu(selectedItems);
-                row.setContextMenu(cMenu);
-                if (!row.isEmpty() && event.getButton().equals(MouseButton.SECONDARY))
-                    cMenu.show(row, event.getScreenX(), event.getScreenY());
+            row.setOnContextMenuRequested(event -> {
+                if (row.isEmpty())
+                    return;
+                var menu = createMenu(getSelected());
+                row.setContextMenu(menu);
+                menu.show(row, event.getScreenX(), event.getScreenY());
+                event.consume();
             });
-            row.setOnMousePressed(e -> row.setContextMenu(null));
             initDragDrop(row);
-
             return row;
         };
     }
@@ -179,27 +179,27 @@ public class MainTableUtils {
                 refreshLbl, copyLbl, restartLbl, locationLbl, exportLinkLbl, addToQueueLbl, deleteLbl,
                 deleteWithFileLbl, menuItems, selectedItems);
 
-        menuItems.get(openLbl).setOnAction(e -> DownloadOpUtils.openFiles(getSelected()));
-        menuItems.get(openFolderLbl).setOnAction(e -> DownloadOpUtils.openContainingFolder(getSelected().getFirst().getFilePath()));
-        menuItems.get(resumeLbl).setOnAction(e -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, null));
-        menuItems.get(pauseLbl).setOnAction(e -> DownloadOpUtils.pauseDownloads(getSelected()));
-        menuItems.get(pauseAllLbl).setOnAction(e -> DownloadOpUtils.pauseAllDownloads());
-        menuItems.get(refreshLbl).setOnAction(e -> DownloadOpUtils.refreshDownload(getSelected()));
-        menuItems.get(copyLbl).setOnAction(e -> FxUtils.setClipboard(getSelected().getFirst().getUri()));
-        menuItems.get(restartLbl).setOnAction(e -> DownloadOpUtils.restartDownloads(getSelected(), null));
-        menuItems.get(detailsLbl).setOnAction(e -> getSelected().forEach(FxUtils::newDetailsStage));
-        menuItems.get(credentialsLbl).setOnAction(e -> FxUtils.newChangeCredentialsStage(getSelected()));
-        menuItems.get(locationLbl).setOnAction(e -> DownloadOpUtils.changeLocation(getSelected(), e));
-        menuItems.get(exportLinkLbl).setOnAction(e -> DownloadOpUtils.exportLinks(getSelectedUrls()));
-        menuItems.get(addToFastQueueLbl).setOnAction(e -> {
+        menuItems.get(openLbl).setOnAction(_ -> DownloadOpUtils.openFiles(getSelected()));
+        menuItems.get(openFolderLbl).setOnAction(_ -> DownloadOpUtils.openContainingFolder(getSelected().getFirst().getFilePath()));
+        menuItems.get(resumeLbl).setOnAction(_ -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, null));
+        menuItems.get(pauseLbl).setOnAction(_ -> DownloadOpUtils.pauseDownloads(getSelected()));
+        menuItems.get(pauseAllLbl).setOnAction(_ -> DownloadOpUtils.pauseAllDownloads());
+        menuItems.get(refreshLbl).setOnAction(_ -> DownloadOpUtils.refreshDownload(getSelected()));
+        menuItems.get(copyLbl).setOnAction(_ -> FxUtils.setClipboard(getSelected().getFirst().getUri()));
+        menuItems.get(restartLbl).setOnAction(_ -> DownloadOpUtils.restartDownloads(getSelected(), null));
+        menuItems.get(detailsLbl).setOnAction(_ -> getSelected().forEach(FxUtils::newDetailsStage));
+        menuItems.get(credentialsLbl).setOnAction(_ -> FxUtils.newChangeCredentialsStage(getSelected()));
+        menuItems.get(locationLbl).setOnAction(_ -> DownloadOpUtils.changeLocation(getSelected(), (Stage) contentTable.getScene().getWindow()));
+        menuItems.get(exportLinkLbl).setOnAction(_ -> DownloadOpUtils.exportLinks(getSelectedUrls()));
+        menuItems.get(addToFastQueueLbl).setOnAction(_ -> {
             var fastQueue = QueueModel.createFastQueue(mainTableUtils.getSelected());
             moveDownloadsToQueue(mainTableUtils.getSelected(), fastQueue);
             if (startFastQueue)
                 startFastQueue(fastQueue);
         });
-        menuItems.get(deleteFromQueueLbl).setOnAction(e -> MenuUtils.deleteFromQueue());
-        menuItems.get(deleteLbl).setOnAction(e -> DownloadOpUtils.deleteDownloads(getSelected(), false));
-        menuItems.get(deleteWithFileLbl).setOnAction(ev -> DownloadOpUtils.deleteDownloads(getSelected(), true));
+        menuItems.get(deleteFromQueueLbl).setOnAction(_ -> MenuUtils.deleteFromQueue());
+        menuItems.get(deleteLbl).setOnAction(_ -> DownloadOpUtils.deleteDownloads(getSelected(), false));
+        menuItems.get(deleteWithFileLbl).setOnAction(_ -> DownloadOpUtils.deleteDownloads(getSelected(), true));
         return cMenu;
     }
 
@@ -216,6 +216,22 @@ public class MainTableUtils {
         });
         addToQueueMenu.getItems().addAll(addToQueueItems.keySet());
         MenuUtils.initAddToQueueMenu(addToQueueMenu, addToQueueItems);
+    }
+
+    private void registerShortcuts(){
+        var scene = contentTable.getScene();
+        scene.getAccelerators().put(OPEN_KEY, () -> DownloadOpUtils.openFiles(getSelected()));
+        scene.getAccelerators().put(OPEN_FOLDER_KEY, () -> DownloadOpUtils.openContainingFolder(getSelected().getFirst().getFilePath()));
+        scene.getAccelerators().put(RESUME_KEY, () -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, null));
+        scene.getAccelerators().put(PAUSE_KEY, () -> DownloadOpUtils.pauseDownloads(getSelected()));
+        scene.getAccelerators().put(PAUSE_ALL_KEY, DownloadOpUtils::pauseAllDownloads);
+        scene.getAccelerators().put(REFRESH_KEY, () -> DownloadOpUtils.refreshDownload(getSelected()));
+        scene.getAccelerators().put(COPY_KEY, () -> FxUtils.setClipboard(getSelected().getFirst().getUri()));
+        scene.getAccelerators().put(RESTART_KEY, () -> DownloadOpUtils.restartDownloads(getSelected(), null));
+        scene.getAccelerators().put(DETAILS_KEY, () -> getSelected().forEach(FxUtils::newDetailsStage));
+        scene.getAccelerators().put(LOCATION_KEY, () -> DownloadOpUtils.changeLocation(getSelected(), (Stage) scene.getWindow()));
+        scene.getAccelerators().put(DELETE_KEY, () -> DownloadOpUtils.deleteDownloads(getSelected(), false));
+        scene.getAccelerators().put(DELETE_FILE_KEY, () -> DownloadOpUtils.deleteDownloads(getSelected(), true));
     }
 
 
