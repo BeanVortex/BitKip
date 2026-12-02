@@ -16,12 +16,11 @@ import org.controlsfx.control.PopOver;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URLDecoder;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -39,7 +38,8 @@ public class DownloadUtils {
             throw new IllegalArgumentException("URL is blank");
         uri = Validations.fixURIChars(uri);
         var url = URI.create(uri).toURL();
-        var conn = (HttpURLConnection) url.openConnection();
+        var proxy = resolveProxy(url);
+        var conn = (HttpURLConnection) url.openConnection(proxy);
         if (isHead)
             conn.setRequestMethod("HEAD");
         if (credentials != null && credentials.isOk())
@@ -58,7 +58,8 @@ public class DownloadUtils {
                 throw new IllegalArgumentException("URL is blank");
             uri = Validations.fixURIChars(uri);
             var url = URI.create(uri).toURL();
-            var testCon = (HttpURLConnection) url.openConnection();
+            var proxy = resolveProxy(url);
+            var testCon = (HttpURLConnection) url.openConnection(proxy);
             testCon.setConnectTimeout(connectionTimeout);
             testCon.setReadTimeout(connectionTimeout);
             testCon.setRequestMethod("HEAD");
@@ -73,6 +74,76 @@ public class DownloadUtils {
             var msg = "Connection or read timeout. Connect to the internet or check the url: " + e.getMessage();
             throw new RuntimeException(msg);
         }
+    }
+
+
+    private static Proxy resolveProxy(URL url) {
+        switch (proxyMode) {
+            case NONE:
+                return Proxy.NO_PROXY;
+
+            case MANUAL:
+                if (isBypassed(url.getHost())) return Proxy.NO_PROXY;
+                return new Proxy(Proxy.Type.HTTP, parseAddress(proxyAddr));
+
+            case SYSTEM:
+            default:
+                if (isBypassed(url.getHost())) return Proxy.NO_PROXY;
+                var proxies = ProxySelector.getDefault()
+                        .select(URI.create(url.getProtocol() + "://" + url.getHost()));
+                if (proxies == null || proxies.isEmpty()) return Proxy.NO_PROXY;
+                var p = proxies.getFirst();
+                return (p.type() == Proxy.Type.DIRECT) ? Proxy.NO_PROXY : p;
+        }
+    }
+
+    private static InetSocketAddress parseAddress(String address) {
+        if (address == null || address.isBlank())
+            throw new IllegalArgumentException("Manual proxy address is blank");
+
+        String host;
+        int port;
+
+        // Handle IPv6 in brackets: [::1]:8080
+        if (address.startsWith("[")) {
+            int close = address.indexOf(']');
+            if (close < 0) throw new IllegalArgumentException("Invalid proxy address: " + address);
+            host = address.substring(1, close);
+            int colon = address.indexOf(':', close);
+            port = (colon < 0) ? 8080 : Integer.parseInt(address.substring(colon + 1).trim());
+        } else {
+            int colon = address.lastIndexOf(':');
+            if (colon < 0) {
+                host = address.trim();
+                port = 8080; // default
+            } else {
+                host = address.substring(0, colon).trim();
+                port = Integer.parseInt(address.substring(colon + 1).trim());
+            }
+        }
+
+        if (host.isEmpty())
+            throw new IllegalArgumentException("Invalid proxy address: " + address);
+        if (port < 1 || port > 65535)
+            throw new IllegalArgumentException("Invalid proxy port: " + port);
+
+        return new InetSocketAddress(host, port);
+    }
+
+
+    private static boolean isBypassed(String host) {
+        if (proxyBypass == null || proxyBypass.isBlank()) return false;
+        for (String entry : proxyBypass.split(",")) {
+            String e = entry.trim().toLowerCase();
+            if (e.isEmpty()) continue;
+            if (e.startsWith("*.")) {
+                if (host.toLowerCase().endsWith(e.substring(1)))
+                    return true;
+            } else if (host.equalsIgnoreCase(e)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static long getFileSize(HttpURLConnection connection) {

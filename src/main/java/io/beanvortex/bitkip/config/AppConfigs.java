@@ -29,6 +29,8 @@ public class AppConfigs {
             + File.separator + "Downloads"
             + File.separator + "BitKip" + File.separator;
 
+    public enum ProxyMode { NONE, SYSTEM, MANUAL }
+
     public static final String defaultTheme = "light";
     public static String theme = defaultTheme;
     public static final boolean defaultStartup = true;
@@ -49,6 +51,12 @@ public class AppConfigs {
     public static String userAgent = defaultUserAgent;
     public static final boolean defaultUserAgentEnabled = false;
     public static boolean userAgentEnabled = defaultUserAgentEnabled;
+    public static final ProxyMode defaultProxyMode = ProxyMode.SYSTEM;
+    public static ProxyMode proxyMode = defaultProxyMode;
+    public static final String defaultProxyAddr = "";
+    public static String proxyAddr = defaultProxyAddr;
+    public static final String defaultProxyBypass = "localhost, 127.0.0.1, ::1";
+    public static String proxyBypass = defaultProxyBypass;
     public static final int defaultConnectionTimeout = 3000;
     public static int connectionTimeout = defaultConnectionTimeout;
     public static final int defaultReadTimeout = 3000;

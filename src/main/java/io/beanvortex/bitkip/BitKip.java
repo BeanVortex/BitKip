@@ -45,6 +45,7 @@ public class BitKip extends Application {
     private static Stage stage;
     @Override
     public void start(Stage stage) {
+        System.setProperty("java.net.useSystemProxies", "true");
         BitKip.stage = stage;
         IOUtils.readConfig();
         AppConfigs.initPaths();

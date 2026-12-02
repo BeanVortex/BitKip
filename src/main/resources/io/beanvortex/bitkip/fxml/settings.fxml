@@ -70,14 +70,17 @@
         </Tab>
 
         <Tab text="Download" closable="false">
-            <ScrollPane hbarPolicy="NEVER">
-                <VBox styleClass="padding_10" alignment="BASELINE_LEFT" spacing="15">
+            <ScrollPane hbarPolicy="NEVER" fitToWidth="true">
+                <VBox styleClass="padding_10" alignment="BASELINE_LEFT" spacing="15" fx:id="downloadContainer">
                     <CheckBox text="Show complete dialog" fx:id="completeDialogCheck" onAction="#onCompleteDialogCheck"/>
                     <CheckBox text="Show error notifications" fx:id="errorNotificationCheck" onAction="#onErrorNotificationCheck"/>
                     <CheckBox text="Start Fast Queue immediately" fx:id="startFastQueueCheck" onAction="#onStartFastQueueCheck"/>
                     <CheckBox text="Trust All Certificates (fixes PKIX error)" fx:id="trustAllServersCheck" onAction="#onTrustAllServersCheck"/>
                     <CheckBox text="Continue on failure" fx:id="continueCheck" onAction="#onContinueCheck"/>
                     <Label styleClass="settingDescription, opacity_7"
+                           wrapText="true"
+                           minWidth="0"
+                           maxWidth="Infinity"
                            text="If the connection drops or there is a rate limit, continue trying to download the file"/>
                     <HBox alignment="CENTER_LEFT" spacing="5">
                         <Label text="Fail retry count:" styleClass="settingDescription"/>
@@ -88,31 +91,50 @@
                         <TextField fx:id="rateLimitField"/>
                     </HBox>
                     <Label styleClass="settingDescription, opacity_7"
+                           minWidth="0"
+                           maxWidth="Infinity"
+                           wrapText="true"
                            text="Hint: Some links has rate limit so you can't download more than certain bytes"/>
                     <CheckBox text="Use user agent" fx:id="agentCheck" onAction="#onAgentCheck"/>
                     <HBox alignment="CENTER_LEFT" spacing="5">
                         <Label text="User Agent:" styleClass="settingDescription"/>
                         <TextField fx:id="agentField" prefWidth="300"/>
                     </HBox>
-                    <Label wrapText="true" styleClass="settingDescription, opacity_7" fx:id="agentDesc"/>
+                    <Label wrapText="true" styleClass="settingDescription, opacity_7" fx:id="agentDesc" minWidth="0"
+                           maxWidth="Infinity"/>
+
+                    <ComboBox fx:id="proxyCombo" onAction="#onProxyChanged"/>
+                    <HBox alignment="CENTER_LEFT" spacing="5" fx:id="proxyBox">
+                        <Label text="Address:" styleClass="settingDescription"/>
+                        <TextField fx:id="proxyField" prefWidth="300" promptText="127.0.0.1:8080"/>
+                    </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="5">
-                        <Label text="Connection Timeout:" styleClass="settingDescription"/>
+                        <Label text="Proxy Bypass:" styleClass="settingDescription"/>
+                        <TextField fx:id="proxyBypassField" prefWidth="300" promptText="Separated by ,"/>
+                    </HBox>
+
+                    <HBox alignment="CENTER_LEFT" spacing="5">
+                        <Label text="Connection Timeout (ms):" styleClass="settingDescription"/>
                         <TextField fx:id="connectionField"/>
                     </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="5">
-                        <Label text="Read Timeout:" styleClass="settingDescription"/>
+                        <Label text="Read Timeout (ms):" styleClass="settingDescription"/>
                         <TextField fx:id="readField"/>
                     </HBox>
 
                     <CheckBox text="Immediate Download" fx:id="immediateCheck" onAction="#onImmediateCheck"/>
                     <Label wrapText="true" styleClass="settingDescription, opacity_7"
-                           text="When you clicked on a link in browser, add and download it automatically"/>
+                           text="When you clicked on a link in browser, add and download it automatically" minWidth="0"
+                           maxWidth="Infinity"/>
                     <CheckBox text="Add downloads even if exist" fx:id="addDownCheck" onAction="#onAddDownCheck"/>
                     <Label wrapText="true" styleClass="settingDescription, opacity_7"
-                           text="It will add downloads with numbered name"/>
+                           text="It will add downloads with numbered name" minWidth="0"
+                           maxWidth="Infinity"/>
 
                     <CheckBox text="Less cpu intensive for downloads(virtual threads)" fx:id="lessCpuCheck" onAction="#onLessCpuCheck"/>
                     <Label wrapText="true" styleClass="settingDescription, opacity_7"
+                           minWidth="0"
+                           maxWidth="Infinity"
                            text="After it changed, It will affect on newly started downloads. Not recommended for multiple downloads"/>
 
                 </VBox>
