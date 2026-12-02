@@ -32,22 +32,27 @@ import static io.beanvortex.bitkip.utils.Validations.maxChunks;
 public class DownloadUtils {
 
 
-    public static HttpURLConnection connect(String uri, Credentials credentials, boolean isHead) throws IOException {
-        if (uri.isBlank())
-            throw new IllegalArgumentException("URL is blank");
-        uri = Validations.fixURIChars(uri);
-        var url = URI.create(uri).toURL();
-        var proxy = resolveProxy(url);
-        var conn = (HttpURLConnection) url.openConnection(proxy);
-        if (isHead)
-            conn.setRequestMethod("HEAD");
-        if (credentials != null && credentials.isOk())
-            conn.setRequestProperty("Authorization", "Basic " + credentials.base64Encoded());
-        conn.setConnectTimeout(connectionTimeout);
-        conn.setReadTimeout(readTimeout);
-        if (userAgentEnabled)
-            conn.setRequestProperty("User-Agent", userAgent);
-        return conn;
+    public static HttpURLConnection connect(String uri, Credentials credentials, boolean isHead) {
+        try {
+            if (uri.isBlank())
+                throw new IllegalArgumentException("URL is blank");
+            uri = Validations.fixURIChars(uri);
+            var url = URI.create(uri).toURL();
+            var proxy = resolveProxy(url);
+            var conn = (HttpURLConnection) url.openConnection(proxy);
+            if (isHead)
+                conn.setRequestMethod("HEAD");
+            if (credentials != null && credentials.isOk())
+                conn.setRequestProperty("Authorization", "Basic " + credentials.base64Encoded());
+            conn.setConnectTimeout(connectionTimeout);
+            conn.setReadTimeout(readTimeout);
+            if (userAgentEnabled)
+                conn.setRequestProperty("User-Agent", userAgent);
+            return conn;
+        } catch (IOException | URISyntaxException e) {
+            var msg = "Connection or read timeout. Connect to the internet or check the url: " + e.getMessage();
+            throw new RuntimeException(msg);
+        }
     }
 
 
@@ -69,14 +74,14 @@ public class DownloadUtils {
                 throw new RuntimeException("URL returned HTTP " + code);
             }
             return connect(uri, credentials, isHead);
-        } catch (IOException e) {
+        } catch (IOException | URISyntaxException e) {
             var msg = "Connection or read timeout. Connect to the internet or check the url: " + e.getMessage();
             throw new RuntimeException(msg);
         }
     }
 
 
-    private static Proxy resolveProxy(URL url) {
+    private static Proxy resolveProxy(URL url) throws URISyntaxException {
         switch (proxyMode) {
             case NONE:
                 return Proxy.NO_PROXY;
@@ -89,7 +94,7 @@ public class DownloadUtils {
             default:
                 if (isBypassed(url.getHost())) return Proxy.NO_PROXY;
                 var proxies = ProxySelector.getDefault()
-                        .select(URI.create(url.getProtocol() + "://" + url.getHost()));
+                        .select(url.toURI());
                 if (proxies == null || proxies.isEmpty()) return Proxy.NO_PROXY;
                 var p = proxies.getFirst();
                 return (p.type() == Proxy.Type.DIRECT) ? Proxy.NO_PROXY : p;
@@ -196,13 +201,8 @@ public class DownloadUtils {
                                                                         Executor executor) {
         final HttpURLConnection[] finalConnection = {connection};
         return CompletableFuture.supplyAsync(() -> {
-            if (finalConnection[0] == null) {
-                try {
+            if (finalConnection[0] == null)
                     finalConnection[0] = connect(urlField.getText(), dm.getCredentials(), true);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
             var fileSize = getFileSize(finalConnection[0]);
             var resumable = canResume(finalConnection[0]);
             Platform.runLater(() -> {
@@ -261,13 +261,8 @@ public class DownloadUtils {
                                                                           TextField nameField, DownloadModel dm, Executor executor) {
         final HttpURLConnection[] finalConnection = {connection};
         return CompletableFuture.supplyAsync(() -> {
-            if (finalConnection[0] == null) {
-                try {
+            if (finalConnection[0] == null)
                     finalConnection[0] = connect(link, dm.getCredentials(), true);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
             var fileName = extractFileName(link, finalConnection[0]);
             if (nameField != null)
                 Platform.runLater(() -> nameField.setText(fileName));
@@ -329,7 +324,7 @@ public class DownloadUtils {
         String folderPath = lastSavedDir == null
                 ? System.getProperty("user.home")
                 : (Files.exists(Paths.get(lastSavedDir))
-                    ? lastSavedDir : System.getProperty("user.home"));
+                ? lastSavedDir : System.getProperty("user.home"));
         dirChooser.setInitialDirectory(new File(folderPath));
         var selectedDir = dirChooser.showDialog(stage);
         if (selectedDir != null) {

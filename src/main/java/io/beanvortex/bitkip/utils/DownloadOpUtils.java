@@ -380,7 +380,7 @@ public class DownloadOpUtils {
                     .title("Downloading now ...")
                     .text(dm.getName())
                     .showInformation();
-        } catch (IOException | DeniedException e) {
+        } catch (DeniedException e) {
             throw new RuntimeException(e);
         }
 
