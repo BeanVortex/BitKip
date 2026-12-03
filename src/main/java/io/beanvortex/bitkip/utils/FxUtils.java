@@ -23,10 +23,9 @@ import javafx.stage.Stage;
 import org.controlsfx.control.Notifications;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.*;
 import java.util.concurrent.Executors;
 
 import static io.beanvortex.bitkip.BitKip.getResource;
@@ -536,6 +535,60 @@ public class FxUtils {
             .text(value)
             .showInformation();
         log.info("Clipboard set : {}", content);
+    }
+    public static void setClipboard(List<DownloadModel> dms) {
+        if (dms == null || dms.isEmpty())
+            return;
+        var clip = Clipboard.getSystemClipboard();
+        var content = new ClipboardContent();
+        var str = new StringBuilder();
+        dms.forEach(d -> str.append(d.getUri()).append("\n"));
+        content.putString(str.toString());
+        clip.setContent(content);
+        Notifications.create()
+            .title("Copied to Clipboard")
+            .text("Links copied")
+            .showInformation();
+        log.info("Clipboard set : {}", content);
+    }
+
+    public static void pasteClipboard() {
+        var clipboard = Clipboard.getSystemClipboard();
+        var links = new ArrayList<String>();
+        if (!clipboard.hasString())
+            return;
+        var text = clipboard.getString();
+        if (text == null || text.isBlank())
+            return;
+
+        var lines = text.split("\\R");  // \R = any line terminator (\n, \r\n, \r)
+        for (var line : lines) {
+            var trimmed = line.trim();
+            if (trimmed.isEmpty())
+                continue;
+            if (!isUrl(trimmed)) {
+                Notifications.create()
+                        .title("Invalid URL exists")
+                        .text(trimmed)
+                        .showError();
+                return;
+            }
+            links.add(trimmed);
+        }
+        log.info("Pasted from Clipboard: {}", text);
+        FxUtils.newBatchListStage(BatchURLModel.convertToLinks(new BatchURLModel(links)), null);
+    }
+
+    private static boolean isUrl(String s) {
+        try {
+            var uri = new URI(s);
+            return uri.isAbsolute()
+                    && uri.getScheme() != null
+                    && (uri.getScheme().equalsIgnoreCase("http")
+                    || uri.getScheme().equalsIgnoreCase("https"));
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     public static void fileTransferDialog(FileMoveTask fileMoveTask) {

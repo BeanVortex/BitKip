@@ -26,8 +26,9 @@
 - [x] Determine how many simultaneous downloads to start in a queue
 - [x] Queue Scheduler including start date or daily schedules, stop time schedule and turn off/sleep schedule for when a queue is done/finished
 - [x] Mechanisms to move and delete files across queues and settings
-- [x] Import links from a file
-- [x] Export links to a file
+- [x] Import links from a file or clipboard
+- [x] Export links to a file or clipboard
+- [x] Proxy settings
 - [x] Viewing logs of the application
 - [x] Settings for customization (includes dark mode)
 - [x] You can change download behavior like user agent, retry counts
@@ -63,6 +64,7 @@ Preview of the extension:
 ![main](./readme-img/main.png)
 ![single](./readme-img/single.png)
 ![details](./readme-img/details.png)
+![details2](./readme-img/details2.png)
 ![batch](./readme-img/batch.png)
 ![batch list](./readme-img/batch-list.png)
 ![queue settings](./readme-img/queue-settings.png)

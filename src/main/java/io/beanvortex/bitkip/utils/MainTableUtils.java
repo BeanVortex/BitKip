@@ -226,13 +226,14 @@ public class MainTableUtils {
         scene.getAccelerators().put(PAUSE_KEY, () -> DownloadOpUtils.pauseDownloads(getSelected()));
         scene.getAccelerators().put(PAUSE_ALL_KEY, DownloadOpUtils::pauseAllDownloads);
         scene.getAccelerators().put(REFRESH_KEY, () -> DownloadOpUtils.refreshDownload(getSelected()));
-        scene.getAccelerators().put(COPY_KEY, () -> FxUtils.setClipboard(getSelected().isEmpty() ? null: getSelected().getFirst().getUri()));
+        scene.getAccelerators().put(COPY_KEY, () -> FxUtils.setClipboard(getSelected().stream().toList()));
         scene.getAccelerators().put(RESTART_KEY, () -> DownloadOpUtils.restartDownloads(getSelected(), null));
         scene.getAccelerators().put(DETAILS_KEY, () -> getSelected().forEach(FxUtils::newDetailsStage));
         scene.getAccelerators().put(LOCATION_KEY, () -> DownloadOpUtils.changeLocation(getSelected(), (Stage) scene.getWindow()));
         scene.getAccelerators().put(EXPORT_KEY, () -> DownloadOpUtils.exportLinks(getSelectedUrls()));
         scene.getAccelerators().put(DELETE_KEY, () -> DownloadOpUtils.deleteDownloads(getSelected(), false));
         scene.getAccelerators().put(DELETE_FILE_KEY, () -> DownloadOpUtils.deleteDownloads(getSelected(), true));
+        scene.getAccelerators().put(CLIP_LINKS_KEY, FxUtils::pasteClipboard);
     }
 
 

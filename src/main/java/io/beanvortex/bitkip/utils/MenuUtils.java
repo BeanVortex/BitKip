@@ -37,11 +37,12 @@ public class MenuUtils {
         var batchDownload = new Label("New batch download");
         var settings = new Label("Settings");
         var queueSettings = new Label("Queue settings");
+        var importClipboardLinks = new Label("Import links from clipboard");
         var importLinks = new Label("Import links");
         var exportLinks = new Label("Export links");
         var exit = new Label("Exit");
-        var lbls = List.of(addLink, batchDownload, settings, queueSettings, importLinks, exportLinks, exit);
-        var keyCodes = Arrays.asList(NEW_DOWNLOAD_KEY, NEW_BATCH_KEY, SETTINGS_KEY, null, null, null, QUIT_KEY);
+        var lbls = List.of(addLink, batchDownload, settings, queueSettings, importClipboardLinks, importLinks, exportLinks, exit);
+        var keyCodes = Arrays.asList(NEW_DOWNLOAD_KEY, NEW_BATCH_KEY, SETTINGS_KEY, null, CLIP_LINKS_KEY, null, null, QUIT_KEY);
         var menuItems = createMapMenuItems(lbls, keyCodes);
         c.getItems().addAll(menuItems.values());
         menuFile.setContextMenu(c);
@@ -50,6 +51,7 @@ public class MenuUtils {
         menuItems.get(batchDownload).setOnAction(_ -> DownloadOpUtils.newDownload(false));
         menuItems.get(settings).setOnAction(_ -> FxUtils.newSettingsStage(false, null));
         menuItems.get(queueSettings).setOnAction(_ -> FxUtils.newSettingsStage(true, null));
+        menuItems.get(importClipboardLinks).setOnAction(_ -> FxUtils.pasteClipboard());
         menuItems.get(importLinks).setOnAction(DownloadOpUtils::importLinks);
         menuItems.get(exportLinks).setOnAction(_ -> DownloadOpUtils.exportLinks(ALL_DOWNLOADS_QUEUE));
         menuItems.get(exit).setOnAction(_ -> Platform.exit());
