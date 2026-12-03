@@ -143,7 +143,7 @@ public class SettingsController implements FXMLController {
         var group = new ToggleGroup();
         httpProxyRadio.setToggleGroup(group);
         socksProxyRadio.setToggleGroup(group);
-        group.selectedToggleProperty().addListener((o, ov, nv) -> {
+        group.selectedToggleProperty().addListener((_, ov, nv) -> {
             if (nv == null) {
                 if (ov != null)
                     ov.setSelected(true);
