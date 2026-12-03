@@ -132,6 +132,11 @@ public class MainTableUtils {
                 row.setContextMenu(menu);
                 menu.show(row, event.getScreenX(), event.getScreenY());
                 event.consume();
+                menu.focusedProperty().addListener((_, _, newValue) -> {
+                    if (!newValue) {
+                        menu.hide();
+                    }
+                });
             });
             initDragDrop(row);
             return row;

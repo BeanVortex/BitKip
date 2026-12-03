@@ -388,6 +388,13 @@ public class FxUtils {
         return askWithDialog(Alert.AlertType.WARNING, title, header, content, primary, secondary);
     }
 
+
+    public static boolean askConfirmation(String title, String header, String content, String primary, String secondary) {
+        var yes = new ButtonType(primary, ButtonBar.ButtonData.YES);
+        var no = new ButtonType(secondary, ButtonBar.ButtonData.NO);
+        return askWithDialog(Alert.AlertType.CONFIRMATION, title, header, content, yes, no);
+    }
+
     public static boolean askWithDialog(Alert.AlertType alertType, String title, String header, String content,
                                         ButtonType primary, ButtonType secondary) {
         Alert alert;

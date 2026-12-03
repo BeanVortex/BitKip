@@ -28,6 +28,7 @@ import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.beanvortex.bitkip.BitKip.getResource;
+import static io.beanvortex.bitkip.config.AppConfigs.hostServices;
 import static io.beanvortex.bitkip.config.AppConfigs.selectedQueue;
 import static io.beanvortex.bitkip.utils.Defaults.ALL_DOWNLOADS_QUEUE;
 import static io.beanvortex.bitkip.utils.ShortcutUtils.*;
@@ -89,7 +90,15 @@ public class MainController implements FXMLController, QueueObserver {
         MenuUtils.initOperationMenu(operationMenu);
         registerMenuShortcuts();
         logsBtn.setOnAction(_ -> FxUtils.newLogsStage());
-        installExBtn.setOnAction(_ -> MoreUtils.downloadExtension());
+        installExBtn.setOnAction(_ -> {
+                    boolean result = FxUtils.askConfirmation("Installing Extension", "Choose browser",
+                            "Which browser are you using?", "FireFox", "Chrome-based");
+                    if (result) {
+                        hostServices.showDocument(AppConfigs.fireFoxExtensionURL);
+                    } else
+                        MoreUtils.downloadExtension();
+                }
+        );
         aboutBtn.setOnAction(_ -> FxUtils.newAboutStage());
 
         searchField.textProperty().addListener((_, _, n) -> {
@@ -103,7 +112,7 @@ public class MainController implements FXMLController, QueueObserver {
         });
     }
 
-    private void registerMenuShortcuts(){
+    private void registerMenuShortcuts() {
         var scene = contentTable.getScene();
         scene.getAccelerators().put(NEW_DOWNLOAD_KEY, () -> DownloadOpUtils.newDownload(true));
         scene.getAccelerators().put(NEW_BATCH_KEY, () -> DownloadOpUtils.newDownload(false));

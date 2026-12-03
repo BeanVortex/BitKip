@@ -18,6 +18,7 @@ import java.util.*;
 public class AppConfigs {
 
     public static final String VERSION = "1.6.2";
+    public static final String fireFoxExtensionURL = "https://addons.mozilla.org/en-US/firefox/addon/bitkip-add-on/";
 
     public static final String dataPath = System.getProperty("user.home")
             + File.separator + "Documents"
@@ -28,6 +29,7 @@ public class AppConfigs {
     public static String downloadPath = System.getProperty("user.home")
             + File.separator + "Downloads"
             + File.separator + "BitKip" + File.separator;
+
 
     public enum ProxyMode { NONE, SYSTEM, MANUAL }
 
