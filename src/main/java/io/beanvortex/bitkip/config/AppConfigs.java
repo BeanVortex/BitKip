@@ -57,6 +57,8 @@ public class AppConfigs {
     public static String proxyAddr = defaultProxyAddr;
     public static final String defaultProxyBypass = "localhost, 127.0.0.1, ::1";
     public static String proxyBypass = defaultProxyBypass;
+    public static final boolean defaultIsHTTPProxy = true;
+    public static boolean isHTTPProxy = defaultIsHTTPProxy;
     public static final int defaultConnectionTimeout = 3000;
     public static int connectionTimeout = defaultConnectionTimeout;
     public static final int defaultReadTimeout = 3000;

@@ -307,6 +307,7 @@ public class IOUtils {
                     .append("proxy_mode=").append(proxyMode.name()).append("\n")
                     .append("proxy_address=").append(proxyAddr).append("\n")
                     .append("proxy_bypass=").append(proxyBypass).append("\n")
+                    .append("http_proxy=").append(String.valueOf(isHTTPProxy)).append("\n")
                     ;
             writer.flush();
             writer.close();
@@ -354,6 +355,7 @@ public class IOUtils {
                         case "proxy_mode" -> proxyMode = ProxyMode.valueOf(value);
                         case "proxy_address" -> proxyAddr = value;
                         case "proxy_bypass" -> proxyBypass = value;
+                        case "http_proxy" -> isHTTPProxy = value.equals("true");
                     }
                 }
                 log.info("Read config");

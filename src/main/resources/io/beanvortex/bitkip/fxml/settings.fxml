@@ -104,11 +104,16 @@
                            maxWidth="Infinity"/>
 
                     <ComboBox fx:id="proxyCombo" onAction="#onProxyChanged"/>
-                    <HBox alignment="CENTER_LEFT" spacing="5" fx:id="proxyBox">
+                    <HBox alignment="CENTER_LEFT" spacing="5" fx:id="proxyBox1">
+                        <Label text="Proxy Type:" styleClass="settingDescription"/>
+                        <RadioButton fx:id="httpProxyRadio" text="HTTP"/>
+                        <RadioButton fx:id="socksProxyRadio" text="SOCKS5"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="5" fx:id="proxyBox2">
                         <Label text="Address:" styleClass="settingDescription"/>
                         <TextField fx:id="proxyField" prefWidth="300" promptText="127.0.0.1:8080"/>
                     </HBox>
-                    <HBox alignment="CENTER_LEFT" spacing="5">
+                    <HBox alignment="CENTER_LEFT" spacing="5" fx:id="proxyBox3">
                         <Label text="Proxy Bypass:" styleClass="settingDescription"/>
                         <TextField fx:id="proxyBypassField" prefWidth="300" promptText="Separated by ,"/>
                     </HBox>

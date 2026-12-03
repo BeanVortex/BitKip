@@ -38,7 +38,9 @@ import java.util.concurrent.Executors;
 public class SettingsController implements FXMLController {
 
     @FXML
-    private HBox proxyBox;
+    private HBox proxyBox1, proxyBox2, proxyBox3;
+    @FXML
+    private RadioButton httpProxyRadio, socksProxyRadio;
     @FXML
     private ComboBox<AppConfigs.ProxyMode> proxyCombo;
     @FXML
@@ -129,14 +131,27 @@ public class SettingsController implements FXMLController {
         proxyCombo.getItems().addAll(AppConfigs.ProxyMode.SYSTEM, AppConfigs.ProxyMode.MANUAL, AppConfigs.ProxyMode.NONE);
         proxyCombo.setValue(AppConfigs.proxyMode);
         proxyField.setText(AppConfigs.proxyAddr);
-        switch (AppConfigs.proxyMode) {
-            case NONE, SYSTEM -> downloadContainer.getChildren().remove(proxyBox);
-            case MANUAL -> {
-                if (!downloadContainer.getChildren().contains(proxyBox))
-                    downloadContainer.getChildren().add(13, proxyBox);
-            }
-        }
+        onProxyModeUpdate();
         proxyBypassField.setText(AppConfigs.proxyBypass);
+        initProxyRadio();
+
+    }
+
+    private void initProxyRadio() {
+        httpProxyRadio.setSelected(AppConfigs.isHTTPProxy);
+        socksProxyRadio.setSelected(!AppConfigs.isHTTPProxy);
+        var group = new ToggleGroup();
+        httpProxyRadio.setToggleGroup(group);
+        socksProxyRadio.setToggleGroup(group);
+        group.selectedToggleProperty().addListener((o, ov, nv) -> {
+            if (nv == null) {
+                if (ov != null)
+                    ov.setSelected(true);
+                return;
+            }
+            AppConfigs.isHTTPProxy = (nv == httpProxyRadio);
+            IOUtils.saveConfigs();
+        });
     }
 
     private void initQueues() {
@@ -297,6 +312,7 @@ public class SettingsController implements FXMLController {
         AppConfigs.proxyMode = AppConfigs.defaultProxyMode;
         AppConfigs.proxyAddr = AppConfigs.defaultProxyAddr;
         AppConfigs.proxyBypass = AppConfigs.defaultProxyBypass;
+        AppConfigs.isHTTPProxy = AppConfigs.defaultIsHTTPProxy;
         IOUtils.saveConfigs();
         initElements();
         initStartup();
@@ -314,11 +330,29 @@ public class SettingsController implements FXMLController {
     private void onProxyChanged() {
         AppConfigs.proxyMode = proxyCombo.getValue();
         IOUtils.saveConfigs();
+        onProxyModeUpdate();
+    }
+
+    private void onProxyModeUpdate() {
         switch (AppConfigs.proxyMode) {
-            case NONE, SYSTEM -> downloadContainer.getChildren().remove(proxyBox);
+            case NONE -> {
+                downloadContainer.getChildren().remove(proxyBox1);
+                downloadContainer.getChildren().remove(proxyBox2);
+                downloadContainer.getChildren().remove(proxyBox3);
+            }
+            case SYSTEM -> {
+                downloadContainer.getChildren().remove(proxyBox1);
+                downloadContainer.getChildren().remove(proxyBox2);
+                if (!downloadContainer.getChildren().contains(proxyBox3))
+                    downloadContainer.getChildren().add(13, proxyBox3);
+            }
             case MANUAL -> {
-                if (!downloadContainer.getChildren().contains(proxyBox))
-                    downloadContainer.getChildren().add(13, proxyBox);
+                if (!downloadContainer.getChildren().contains(proxyBox1))
+                    downloadContainer.getChildren().add(13, proxyBox1);
+                if (!downloadContainer.getChildren().contains(proxyBox2))
+                    downloadContainer.getChildren().add(14, proxyBox2);
+                if (!downloadContainer.getChildren().contains(proxyBox3))
+                    downloadContainer.getChildren().add(15, proxyBox3);
             }
         }
     }

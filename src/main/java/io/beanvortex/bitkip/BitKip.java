@@ -46,6 +46,7 @@ public class BitKip extends Application {
     @Override
     public void start(Stage stage) {
         System.setProperty("java.net.useSystemProxies", "true");
+        System.setProperty("socksProxyVersion", "5");
         BitKip.stage = stage;
         IOUtils.readConfig();
         AppConfigs.initPaths();

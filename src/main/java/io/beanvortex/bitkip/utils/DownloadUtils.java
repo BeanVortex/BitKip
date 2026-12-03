@@ -88,7 +88,7 @@ public class DownloadUtils {
 
             case MANUAL:
                 if (isBypassed(url.getHost())) return Proxy.NO_PROXY;
-                return new Proxy(Proxy.Type.HTTP, parseAddress(proxyAddr));
+                return new Proxy(isHTTPProxy ? Proxy.Type.HTTP : Proxy.Type.SOCKS, parseAddress(proxyAddr));
 
             case SYSTEM:
             default:
@@ -131,7 +131,7 @@ public class DownloadUtils {
         if (port < 1 || port > 65535)
             throw new IllegalArgumentException("Invalid proxy port: " + port);
 
-        return new InetSocketAddress(host, port);
+        return InetSocketAddress.createUnresolved(host, port);
     }
 
 
