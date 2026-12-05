@@ -1,6 +1,5 @@
 package io.beanvortex.bitkip.utils;
 
-import javafx.application.Platform;
 import org.controlsfx.control.Notifications;
 
 import java.io.File;
