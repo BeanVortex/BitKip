@@ -35,8 +35,11 @@
                     <HBox alignment="CENTER_LEFT">
                         <Label styleClass="settingTile" text="Theme:"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Circle radius="10.0" fill="#fff" stroke="#333" styleClass="circleTheme"
-                                onMouseClicked="#onThemeChange"/>
+                        <HBox spacing="10" >
+                            <Circle radius="10.0" styleClass="circleThemeLight" onMouseClicked="#onLightTheme"/>
+                            <Circle radius="10.0" styleClass="circleThemeDark" onMouseClicked="#onDarkTheme"/>
+                            <Circle radius="10.0" styleClass="circleThemeBlack" onMouseClicked="#onBlackTheme"/>
+                        </HBox>
                     </HBox>
                 </VBox>
 

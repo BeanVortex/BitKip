@@ -327,7 +327,12 @@ public class IOUtils {
                 String cfg;
                 while ((cfg = reader.readLine()) != null) {
                     var key = cfg.split("=")[0];
-                    var value = cfg.split("=")[1];
+                    var value = "";
+                    try {
+                        value = cfg.split("=")[1];
+                    } catch (ArrayIndexOutOfBoundsException e) {
+                        log.error("No value found for key {}. Skipping...", key);
+                    }
                     switch (key) {
                         case "save_location" -> downloadPath = value;
                         case "theme" -> theme = value;
@@ -362,6 +367,9 @@ public class IOUtils {
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
+        } catch (Exception e) {
+            log.error("Error reading config", e);
+            throw new RuntimeException();
         }
     }
 

@@ -82,7 +82,8 @@ public class MenuUtils {
         var lbls = List.of(openLbl, openFolderLbl, resumeLbl, pauseLbl, pauseAllLbl, refreshLbl, copyLbl,
                 restartLbl, locationLbl, exportLinkLbl, deleteLbl, deleteWithFileLbl);
         var keyCodes = Arrays.asList(OPEN_KEY, OPEN_FOLDER_KEY, RESUME_KEY,
-                PAUSE_KEY, PAUSE_ALL_KEY, REFRESH_KEY, COPY_KEY, RESTART_KEY, LOCATION_KEY, EXPORT_KEY, DELETE_KEY, DELETE_FILE_KEY);
+                PAUSE_KEY, PAUSE_ALL_KEY, REFRESH_KEY, COPY_KEY, RESTART_KEY, LOCATION_KEY, EXPORT_KEY, DELETE_KEY,
+                DELETE_FILE_KEY, NEW_QUEUE_KEY, null, null, null, null, null, null);
         var menuItems = createMapMenuItems(lbls, keyCodes);
 
         var split = new SeparatorMenuItem();
@@ -379,7 +380,7 @@ public class MenuUtils {
         for (int i = 0; i < lbls.size(); i++) {
             var label = lbls.get(i);
             label.setMinWidth(130);
-            label.setPrefWidth(130);
+            label.setPrefWidth(180);
 
             var shortcutText = "";
             if (keyCodes != null && i < keyCodes.size() && keyCodes.get(i) != null) {

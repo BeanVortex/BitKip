@@ -211,11 +211,24 @@ public class SettingsController implements FXMLController {
     }
 
     @FXML
-    private void onThemeChange(MouseEvent mouseEvent) {
+    private void onLightTheme(MouseEvent mouseEvent) {
         if (mouseEvent.getButton() != MouseButton.PRIMARY)
             return;
-        if (AppConfigs.theme.equals("light")) ThemeSubject.setTheme("dark");
-        else ThemeSubject.setTheme("light");
+        ThemeSubject.setTheme("light");
+        IOUtils.saveConfigs();
+    }
+    @FXML
+    private void onDarkTheme(MouseEvent mouseEvent) {
+        if (mouseEvent.getButton() != MouseButton.PRIMARY)
+            return;
+        ThemeSubject.setTheme("dark");
+        IOUtils.saveConfigs();
+    }
+    @FXML
+    private void onBlackTheme(MouseEvent mouseEvent) {
+        if (mouseEvent.getButton() != MouseButton.PRIMARY)
+            return;
+        ThemeSubject.setTheme("black");
         IOUtils.saveConfigs();
     }
 

@@ -173,10 +173,10 @@ public class MainTableUtils {
         var addToQueueLbl = new Label("Add to queue");
         addToQueueMenu.setGraphic(addToQueueLbl);
         initAddToQueueMenu(addToQueueMenu);
-        for (var item : menuItems.values()) {
-            if (item.getGraphic().equals(deleteFromQueueLbl))
+        for (var entry : menuItems.entrySet()) {
+            if (entry.getKey() == deleteFromQueueLbl)
                 cMenu.getItems().add(addToQueueMenu);
-            cMenu.getItems().add(item);
+            cMenu.getItems().add(entry.getValue());
         }
 
         menuItems.put(addToQueueLbl, addToQueueMenu);

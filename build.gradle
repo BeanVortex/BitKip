@@ -8,7 +8,7 @@ plugins {
 }
 
 group 'io.beanvortex'
-version '1.6.2'
+version '1.6.3'
 //sourceCompatibility = '25'
 //targetCompatibility = '25'
 //mainClassName = 'io.beanvortex.bitkip.BitKip'

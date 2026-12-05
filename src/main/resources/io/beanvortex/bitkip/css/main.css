@@ -18,6 +18,27 @@
     -fx-background-color: #526D82;
 }
 
+.circleThemeLight {
+    -fx-stroke: #a3a3a3;
+    -fx-stroke-width: 2;
+    -fx-cursor: hand;
+    -fx-fill: #F8F6F4;
+}
+
+.circleThemeDark {
+    -fx-stroke: #a3a3a3;
+    -fx-stroke-width: 2;
+    -fx-cursor: hand;
+    -fx-fill: #27374D;
+}
+
+.circleThemeBlack {
+    -fx-stroke: #a3a3a3;
+    -fx-stroke-width: 2;
+    -fx-cursor: hand;
+    -fx-fill: #000000;
+}
+
 .padding_10{
     -fx-padding: 10;
 }

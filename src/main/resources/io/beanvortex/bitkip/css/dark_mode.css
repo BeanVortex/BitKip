@@ -10,11 +10,6 @@
     -fx-green-color: #51b055 !important;
 }
 
-.circleTheme {
-    -fx-stroke: -fx-primary-color !important;
-    -fx-fill: -fx-white-color !important;
-}
-
 .hyperlink {
     -fx-text-fill: -fx-white-color;
 }
@@ -69,3 +64,9 @@
     -fx-icon-color: -fx-white-color !important;
 }
 
+.circleThemeDark {
+    -fx-stroke: -fx-green-color !important;
+}
+.circleThemeLight {
+    -fx-stroke: #a3a3a3 !important;
+}
