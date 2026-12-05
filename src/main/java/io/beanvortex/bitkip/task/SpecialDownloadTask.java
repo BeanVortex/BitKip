@@ -6,6 +6,7 @@ import io.beanvortex.bitkip.models.DownloadStatus;
 import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.utils.DownloadOpUtils;
 import io.beanvortex.bitkip.utils.DownloadUtils;
+import io.beanvortex.bitkip.utils.FileOpener;
 import io.beanvortex.bitkip.utils.IOUtils;
 import javafx.application.Platform;
 
@@ -176,7 +177,7 @@ public class SpecialDownloadTask extends DownloadTask {
                                             DownloadOpUtils.openDetailsStage(download);
                                     });
                     if (download.isOpenAfterComplete())
-                        DownloadOpUtils.openFile(downloadModel);
+                        FileOpener.open(new File(downloadModel.getFilePath()));
                     if (lastModified == 0) {
                         var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
                         lastModified = con2.getLastModified();

@@ -229,46 +229,10 @@ public class DownloadOpUtils {
     }
 
     public static void openFiles(ObservableList<DownloadModel> dms) {
-        dms.filtered(dm -> dm.getDownloadStatus() == DownloadStatus.Completed)
-                .forEach(DownloadOpUtils::openFile);
-    }
-
-    public static void openFile(DownloadModel dm) {
-        log.info("Opening file : {}", dm.getFilePath());
-        if (!new File(dm.getFilePath()).exists()) {
-            Platform.runLater(() -> Notifications.create()
-                    .title("File not found")
-                    .text("%s has been moved or removed".formatted(dm.getName()))
-                    .showError());
-            log.error("File does not exists : {}", dm.getFilePath());
-            return;
-        }
-        try {
-            var desktop = Desktop.getDesktop();
-            var filePath = dm.getFilePath();
-            var os = System.getProperty("os.name").toLowerCase();
-            var isLinux = os.contains("nix") || os.contains("nux") || os.contains("bsd");
-            if (Desktop.isDesktopSupported() && !isLinux)
-                desktop.open(new File(filePath));
-            else
-                getProcessBuilder(os, filePath, isLinux).start();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private static ProcessBuilder getProcessBuilder(String os, String filePath, boolean isLinux) {
-        ProcessBuilder processBuilder;
-        if (os.contains("win"))
-            // For Windows
-            processBuilder = new ProcessBuilder("cmd.exe", "/c", "start", filePath);
-        else if (os.contains("mac"))
-            processBuilder = new ProcessBuilder("open", filePath);
-        else if (isLinux)
-            processBuilder = new ProcessBuilder("xdg-open", filePath);
-        else
-            throw new UnsupportedOperationException("Unsupported operating system: " + os);
-        return processBuilder;
+        dms.stream()
+                .filter(dm -> dm.getDownloadStatus() == DownloadStatus.Completed)
+                .map(dm -> new File(dm.getFilePath()))
+                .forEach(FileOpener::open);
     }
 
     public static void openContainingFolder(DownloadModel dm) {

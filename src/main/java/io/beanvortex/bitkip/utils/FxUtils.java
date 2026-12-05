@@ -546,8 +546,10 @@ public class FxUtils {
         container.getChildren().addAll(nodes);
         dialog.getDialogPane().setContent(container);
         var logoPath = getResource("icons/logo.png");
+        var stage = ((Stage) dialog.getDialogPane().getScene().getWindow());
         if (logoPath != null)
-            ((Stage) dialog.getDialogPane().getScene().getWindow()).getIcons().add(new Image(logoPath.toExternalForm()));
+            stage.getIcons().add(new Image(logoPath.toExternalForm()));
+        ThemeObserver.updateThemeNotObserved(stage.getScene());
         dialog.showAndWait();
     }
 

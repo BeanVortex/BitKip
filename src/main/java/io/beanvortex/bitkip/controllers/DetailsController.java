@@ -11,10 +11,7 @@ import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import io.beanvortex.bitkip.task.ChunksDownloadTask;
 import io.beanvortex.bitkip.task.DownloadTask;
-import io.beanvortex.bitkip.utils.DownloadOpUtils;
-import io.beanvortex.bitkip.utils.FxUtils;
-import io.beanvortex.bitkip.utils.IOUtils;
-import io.beanvortex.bitkip.utils.Validations;
+import io.beanvortex.bitkip.utils.*;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -309,7 +306,7 @@ public class DetailsController implements FXMLController {
     @FXML
     private void onControl() {
         if (isComplete) {
-            DownloadOpUtils.openFile(dm);
+            FileOpener.open(new File(dm.getFilePath()));
             stage.close();
             return;
         }

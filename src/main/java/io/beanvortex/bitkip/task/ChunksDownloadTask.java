@@ -1,6 +1,7 @@
 package io.beanvortex.bitkip.task;
 
 import io.beanvortex.bitkip.utils.DownloadOpUtils;
+import io.beanvortex.bitkip.utils.FileOpener;
 import io.beanvortex.bitkip.utils.IOUtils;
 import io.beanvortex.bitkip.controllers.DetailsController;
 import io.beanvortex.bitkip.exceptions.DeniedException;
@@ -330,7 +331,7 @@ public class ChunksDownloadTask extends DownloadTask {
                                             DownloadOpUtils.openDetailsStage(download);
                                     });
                     if (download.isOpenAfterComplete())
-                        DownloadOpUtils.openFile(download);
+                        FileOpener.open(new File(download.getFilePath()));
                     if (lastModified == 0) {
                         var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
                         lastModified = con2.getLastModified();
