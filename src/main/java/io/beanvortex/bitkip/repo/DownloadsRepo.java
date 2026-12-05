@@ -352,7 +352,7 @@ public class DownloadsRepo {
 
     public static void updateDownloadProperty(String column, String value, int downloadId) {
         var sql = """
-                UPDATE %s SET %s = %s WHERE %s = %s;
+                UPDATE %s SET %s = "%s" WHERE %s = %s;
                 """
                 .formatted(DOWNLOADS_TABLE_NAME,
                         column, value,

@@ -1,10 +1,7 @@
 package io.beanvortex.bitkip.controllers;
 
 import io.beanvortex.bitkip.repo.DownloadsRepo;
-import io.beanvortex.bitkip.utils.DownloadOpUtils;
-import io.beanvortex.bitkip.utils.MainTableUtils;
-import io.beanvortex.bitkip.utils.MenuUtils;
-import io.beanvortex.bitkip.utils.SideUtils;
+import io.beanvortex.bitkip.utils.*;
 import io.beanvortex.bitkip.config.AppConfigs;
 import io.beanvortex.bitkip.config.observers.QueueObserver;
 import io.beanvortex.bitkip.config.observers.QueueSubject;
@@ -13,6 +10,7 @@ import io.beanvortex.bitkip.models.DownloadModel;
 import io.beanvortex.bitkip.models.DownloadStatus;
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -30,8 +28,11 @@ import java.util.ResourceBundle;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.beanvortex.bitkip.BitKip.getResource;
+import static io.beanvortex.bitkip.config.AppConfigs.hostServices;
 import static io.beanvortex.bitkip.config.AppConfigs.selectedQueue;
 import static io.beanvortex.bitkip.utils.Defaults.ALL_DOWNLOADS_QUEUE;
+import static io.beanvortex.bitkip.utils.ShortcutUtils.*;
+import static io.beanvortex.bitkip.utils.ShortcutUtils.QUIT_KEY;
 
 
 public class MainController implements FXMLController, QueueObserver {
@@ -41,7 +42,7 @@ public class MainController implements FXMLController, QueueObserver {
     @FXML
     private TreeView<String> sideTree;
     @FXML
-    private Button newDownloadBtn, menuFile, operationMenu, moreBtn, clearSearchBtn;
+    private Button newDownloadBtn, menuFile, operationMenu, clearSearchBtn, logsBtn, installExBtn, aboutBtn;
     @FXML
     private TableView<DownloadModel> contentTable;
     @FXML
@@ -70,11 +71,11 @@ public class MainController implements FXMLController, QueueObserver {
         AppConfigs.mainTableUtils = mainTableUtils;
         mainTableUtils.tableInits();
         initSides();
-        stage.widthProperty().addListener((ob, o, n) -> {
+        stage.widthProperty().addListener((_, _, n) -> {
             contentTable.setPrefWidth(n.doubleValue() + 90);
             toolbar.setPrefWidth(n.longValue());
         });
-        stage.heightProperty().addListener((ob, o, n) ->
+        stage.heightProperty().addListener((_, _, n) ->
                 sideTree.setPrefHeight(n.doubleValue() - toolbar.getPrefHeight()));
         hideClearSearchBtn(true);
 
@@ -87,8 +88,22 @@ public class MainController implements FXMLController, QueueObserver {
         }
         MenuUtils.initFileMenu(menuFile);
         MenuUtils.initOperationMenu(operationMenu);
-        MenuUtils.initMoreMenu(moreBtn, contentTable);
-        searchField.textProperty().addListener((o, ol, n) -> {
+        registerMenuShortcuts();
+        logsBtn.setOnAction(_ -> FxUtils.newLogsStage());
+        installExBtn.setOnAction(_ -> {
+                    var result = FxUtils.showChoiceDialog("Installing Extension", "Choose browser",
+                            "Which browser are you using?", "FireFox", "Chrome-based");
+                    if (result != null){
+                        if (result) {
+                            hostServices.showDocument(AppConfigs.fireFoxExtensionURL);
+                        } else
+                            MoreUtils.downloadExtension();
+                    }
+                }
+        );
+        aboutBtn.setOnAction(_ -> FxUtils.newAboutStage());
+
+        searchField.textProperty().addListener((_, _, n) -> {
             hideClearSearchBtn(n.isEmpty());
             if (n.length() < 3) {
                 mainTableUtils.setDownloads(normalizeDownloadsList(selectedQueue.getDownloads()), true);
@@ -97,6 +112,15 @@ public class MainController implements FXMLController, QueueObserver {
             var foundItems = DownloadsRepo.searchLike(n, selectedQueue);
             mainTableUtils.setDownloads(normalizeDownloadsList(foundItems), true);
         });
+    }
+
+    private void registerMenuShortcuts() {
+        var scene = contentTable.getScene();
+        scene.getAccelerators().put(NEW_DOWNLOAD_KEY, () -> DownloadOpUtils.newDownload(true));
+        scene.getAccelerators().put(NEW_BATCH_KEY, () -> DownloadOpUtils.newDownload(false));
+        scene.getAccelerators().put(SETTINGS_KEY, () -> FxUtils.newSettingsStage(false, null));
+        scene.getAccelerators().put(QUIT_KEY, Platform::exit);
+        scene.getAccelerators().put(NEW_QUEUE_KEY, FxUtils::newQueueStage);
     }
 
     @Override
@@ -113,7 +137,7 @@ public class MainController implements FXMLController, QueueObserver {
         if (queues.isEmpty())
             queues = QueuesRepo.getAllQueues(false, true);
 
-        sideTree.focusedProperty().addListener(o -> mainTableUtils.clearSelection());
+        sideTree.focusedProperty().addListener(_ -> mainTableUtils.clearSelection());
         SideUtils.prepareSideTree(sideTree, queues, searchField);
 
     }
@@ -151,7 +175,7 @@ public class MainController implements FXMLController, QueueObserver {
                 transition.play();
             }
         });
-        stage.heightProperty().addListener((observable, oldValue, newValue) -> {
+        stage.heightProperty().addListener((_, _, _) -> {
             var sb = (ScrollBar) contentTable.lookup(".scroll-bar:vertical");
             if (sb != null && !sb.isVisible()) {
                 if (newDownloadBtn.getTranslateY() == 100)

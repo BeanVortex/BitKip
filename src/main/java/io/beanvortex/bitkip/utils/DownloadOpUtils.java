@@ -12,6 +12,7 @@ import io.beanvortex.bitkip.task.SpecialDownloadTask;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
+import javafx.stage.Stage;
 import org.controlsfx.control.Notifications;
 
 import java.awt.*;
@@ -190,7 +191,8 @@ public class DownloadOpUtils {
         var content = "Are you sure you want to delete selected download(s)?";
         if (withFiles)
             content += "\nFiles are deleted";
-        if (FxUtils.askWarning(header, content)) {
+        boolean result = withFiles ? FxUtils.askRed(header, content) : FxUtils.askWarning(header, content);
+        if (result) {
             dms.forEach(dm -> {
                 currentDownloadings.stream().filter(c -> c.equals(dm))
                         .findFirst()
@@ -269,10 +271,16 @@ public class DownloadOpUtils {
         return processBuilder;
     }
 
-    public static void openContainingFolder(String path) {
+    public static void openContainingFolder(DownloadModel dm) {
+        if (dm == null)
+            return;
+        openContainingFolder (dm.getFilePath());
+    }
+
+    public static void openContainingFolder(String filePath) {
         try {
             var desktop = Desktop.getDesktop();
-            File file = new File(path);
+            File file = new File(filePath);
             if (desktop.isSupported(Desktop.Action.OPEN)) {
                 log.info("Opening containing folder");
                 if (isWindows()) {
@@ -380,7 +388,7 @@ public class DownloadOpUtils {
                     .title("Downloading now ...")
                     .text(dm.getName())
                     .showInformation();
-        } catch (IOException | DeniedException e) {
+        } catch (DeniedException e) {
             throw new RuntimeException(e);
         }
 
@@ -392,12 +400,12 @@ public class DownloadOpUtils {
         pauseDownloads(currentDownloadings);
     }
 
-    public static void changeLocation(ObservableList<DownloadModel> selected, ActionEvent e) {
+    public static void changeLocation(ObservableList<DownloadModel> selected, Stage stage) {
 
-        final String[] path = {DownloadUtils.selectLocation(FxUtils.getStageFromEvent(e))};
+        final String[] path = {DownloadUtils.selectLocation(stage, false)};
         if (path[0] == null) {
             Notifications.create()
-                    .title("No Directory")
+                    .title("No Directory Selected")
                     .text("Nothing changed")
                     .showError();
             return;

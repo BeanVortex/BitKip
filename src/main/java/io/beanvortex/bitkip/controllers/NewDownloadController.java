@@ -41,7 +41,7 @@ public class NewDownloadController implements FXMLController {
     @Override
     public void setStage(Stage stage) {
         this.stage = stage;
-        this.stage.setOnCloseRequest(e -> {
+        this.stage.setOnCloseRequest(_ -> {
             getQueueSubject().removeObserver(prevController);
             getThemeSubject().removeObserver(this);
         });
@@ -63,7 +63,7 @@ public class NewDownloadController implements FXMLController {
     @Override
     public void initAfterStage() {
         updateTheme(stage.getScene());
-        stage.widthProperty().addListener((ob, o, n) -> {
+        stage.widthProperty().addListener((_, _, n) -> {
             var width = n.longValue();
             var buttonWidth = width / 2;
             batchButton.setPrefWidth(buttonWidth);

@@ -20,12 +20,12 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.stage.Stage;
+import org.controlsfx.control.Notifications;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.*;
 import java.util.concurrent.Executors;
 
 import static io.beanvortex.bitkip.BitKip.getResource;
@@ -65,7 +65,7 @@ public class FxUtils {
         ChangeCredentialsController controller = loader.getController();
         controller.setStage(stage);
         getThemeSubject().addObserver(controller, scene);
-        stage.setOnCloseRequest(e -> getThemeSubject().removeObserver(controller));
+        stage.setOnCloseRequest(_ -> getThemeSubject().removeObserver(controller));
         controller.setDownloads(dms);
         stage.showAndWait();
     }
@@ -152,7 +152,7 @@ public class FxUtils {
         FXMLController controller = loader.getController();
         getThemeSubject().addObserver(controller, scene);
         controller.setStage(stage);
-        stage.setOnCloseRequest(e -> getThemeSubject().removeObserver(controller));
+        stage.setOnCloseRequest(_ -> getThemeSubject().removeObserver(controller));
         stage.showAndWait();
     }
 
@@ -186,7 +186,7 @@ public class FxUtils {
         FXMLController controller = loader.getController();
         getThemeSubject().addObserver(controller, scene);
         controller.setStage(stage);
-        stage.setOnCloseRequest(e -> {
+        stage.setOnCloseRequest(_ -> {
             openStages.remove(key);
             getThemeSubject().removeObserver(controller);
         });
@@ -276,7 +276,7 @@ public class FxUtils {
         openDownloadings.add(controller);
         getThemeSubject().addObserver(controller, scene);
         controller.setDownloadModel(dm);
-        stage.setOnCloseRequest(e -> {
+        stage.setOnCloseRequest(_ -> {
             openDownloadings.remove(controller);
             getThemeSubject().removeObserver(controller);
         });
@@ -306,7 +306,7 @@ public class FxUtils {
         controller.setStage(stage);
         controller.setData(links);
         controller.setCredential(credentials);
-        stage.setOnCloseRequest(e -> {
+        stage.setOnCloseRequest(_ -> {
             getThemeSubject().removeObserver(controller);
             getQueueSubject().removeObserver(controller);
         });
@@ -337,7 +337,7 @@ public class FxUtils {
         RefreshController controller = loader.getController();
         controller.setStage(stage);
         getThemeSubject().addObserver(controller, scene);
-        stage.setOnCloseRequest(e -> getThemeSubject().removeObserver(controller));
+        stage.setOnCloseRequest(_ -> getThemeSubject().removeObserver(controller));
         controller.setDownload(dm);
         stage.showAndWait();
     }
@@ -372,21 +372,58 @@ public class FxUtils {
     public static boolean askWarning(String header, String content) {
         var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
         var no = new ButtonType("No", ButtonBar.ButtonData.NO);
-        return askWarning(header, content, yes, no);
+        return askWarning("Are you sure?", header, content, yes, no);
+    }
+    public static boolean askRed(String header, String content) {
+        var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
+        var no = new ButtonType("No", ButtonBar.ButtonData.NO);
+        return askRed("Caution", header, content, yes, no);
     }
 
-    public static boolean askWarning(String header, String content, ButtonType primary, ButtonType secondary) {
-        return askWithDialog(Alert.AlertType.WARNING, header, content, primary, secondary);
+    public static boolean askRed(String title, String header, String content, ButtonType primary, ButtonType secondary) {
+        return askWithDialog(Alert.AlertType.ERROR, title, header, content, primary, secondary);
     }
 
-    public static boolean askWithDialog(Alert.AlertType alertType, String header, String content,
+    public static boolean askWarning(String title, String header, String content, ButtonType primary, ButtonType secondary) {
+        return askWithDialog(Alert.AlertType.WARNING, title, header, content, primary, secondary);
+    }
+
+
+    public static Boolean showChoiceDialog(String title, String header, String content,
+                                           String option1, String option2) {
+        var dialog = new Alert(Alert.AlertType.CONFIRMATION);
+        dialog.setTitle(title);
+        dialog.setHeaderText(header);
+        dialog.setContentText(content);
+
+        var btn1 = new ButtonType(option1, ButtonBar.ButtonData.OTHER);
+        var btn2 = new ButtonType(option2, ButtonBar.ButtonData.OTHER);
+        dialog.getButtonTypes().setAll(btn1, btn2, ButtonType.CANCEL);
+
+        var cancelBtn = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        cancelBtn.setVisible(false);
+        cancelBtn.setManaged(false);
+
+        var stage = (Stage) dialog.getDialogPane().getScene().getWindow();
+        ThemeObserver.updateThemeNotObserved(stage.getScene());
+        var logoPath = getResource("icons/logo.png");
+        if (logoPath != null)
+            stage.getIcons().add(new Image(logoPath.toExternalForm()));
+
+        var result = dialog.showAndWait().orElse(ButtonType.CANCEL);
+        if (result == btn1) return true;
+        if (result == btn2) return false;
+        return null;
+    }
+
+    public static boolean askWithDialog(Alert.AlertType alertType, String title, String header, String content,
                                         ButtonType primary, ButtonType secondary) {
         Alert alert;
         if (secondary == null)
             alert = new Alert(alertType, content, primary);
         else
             alert = new Alert(alertType, content, primary, secondary);
-        alert.setTitle(alertType.name());
+        alert.setTitle(title);
         alert.setHeaderText(header);
         return showAlert(primary, secondary, alert);
     }
@@ -461,7 +498,7 @@ public class FxUtils {
             } catch (InterruptedException ignore) {
             }
         });
-        dialog.setOnCloseRequest(e -> service.shutdownNow());
+        dialog.setOnCloseRequest(_ -> service.shutdownNow());
         var container = new VBox();
         container.setAlignment(Pos.CENTER);
         container.setStyle("-fx-padding: 10");
@@ -494,7 +531,7 @@ public class FxUtils {
                 link.setText(asset.title());
             else
                 link.setText(asset.title() + " / " + asset.size());
-            link.setOnAction(e -> {
+            link.setOnAction(_ -> {
                 setClipboard(asset.link());
                 newDownloadStage(true, null);
                 dialog.close();
@@ -515,11 +552,71 @@ public class FxUtils {
     }
 
     public static void setClipboard(String value) {
+        if (value == null || value.isBlank())
+            return;
         var clip = Clipboard.getSystemClipboard();
         var content = new ClipboardContent();
         content.putString(value);
         clip.setContent(content);
+        Notifications.create()
+            .title("Copied to clipboard")
+            .text(value)
+            .showInformation();
         log.info("Clipboard set : {}", content);
+    }
+    public static void setClipboard(List<DownloadModel> dms) {
+        if (dms == null || dms.isEmpty())
+            return;
+        var clip = Clipboard.getSystemClipboard();
+        var content = new ClipboardContent();
+        var str = new StringBuilder();
+        dms.forEach(d -> str.append(d.getUri()).append("\n"));
+        content.putString(str.toString());
+        clip.setContent(content);
+        Notifications.create()
+            .title("Copied to Clipboard")
+            .text("Links copied")
+            .showInformation();
+        log.info("Clipboard set : {}", content);
+    }
+
+    public static void pasteClipboard() {
+        var clipboard = Clipboard.getSystemClipboard();
+        var links = new ArrayList<String>();
+        if (!clipboard.hasString())
+            return;
+        var text = clipboard.getString();
+        if (text == null || text.isBlank())
+            return;
+
+        var lines = text.split("\\R");  // \R = any line terminator (\n, \r\n, \r)
+        for (var line : lines) {
+            var trimmed = line.trim();
+            if (trimmed.isEmpty())
+                continue;
+            if (!isUrl(trimmed)) {
+                Notifications.create()
+                        .title("Invalid URL exists")
+                        .text(trimmed)
+                        .showError();
+                return;
+            }
+            links.add(trimmed);
+        }
+        log.info("Pasted from Clipboard: {}", text);
+        FxUtils.newBatchListStage(BatchURLModel.convertToLinks(new BatchURLModel(links)), null);
+    }
+
+    private static boolean isUrl(String s) {
+        try {
+            var uri = new URI(s);
+            return uri.isAbsolute()
+                    && uri.getScheme() != null
+                    && (uri.getScheme().equalsIgnoreCase("http")
+                    || uri.getScheme().equalsIgnoreCase("https"));
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     public static void fileTransferDialog(FileMoveTask fileMoveTask) {
@@ -544,7 +641,7 @@ public class FxUtils {
         if (logoPath != null)
             stage.getIcons().add(new Image(logoPath.toExternalForm()));
         ThemeObserver.updateThemeNotObserved(stage.getScene());
-        fileMoveTask.progressProperty().addListener((o, ol, n) -> {
+        fileMoveTask.progressProperty().addListener((_, _, n) -> {
             progressBar.setProgress(n.doubleValue());
             if (n.doubleValue() == 1) {
                 dialog.setResult(true);

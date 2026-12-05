@@ -29,7 +29,7 @@
                 <Label fx:id="statusLbl" styleClass="bold" text="status"/>
                 <VBox spacing="5" style="-fx-padding: 10 0 10 0">
                     <HBox>
-                        <Label fx:id="speedLbl" styleClass="bold" text="0 MB/s"/>
+                        <Label fx:id="speedLbl" styleClass="bold" text="0"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Label fx:id="downloadedOfLbl" styleClass="bold" text="0 MB / 0 MB"/>
                     </HBox>

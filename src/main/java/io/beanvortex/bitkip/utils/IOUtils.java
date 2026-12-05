@@ -303,7 +303,12 @@ public class IOUtils {
                     .append("less_cpu_intensive=").append(String.valueOf(lessCpuIntensive)).append("\n")
                     .append("last_saved_dir=").append(String.valueOf(lastSavedDir)).append("\n")
                     .append("user_agent_enabled=").append(String.valueOf(userAgentEnabled)).append("\n")
-                    .append("user_agent=").append(userAgent);
+                    .append("user_agent=").append(userAgent).append("\n")
+                    .append("proxy_mode=").append(proxyMode.name()).append("\n")
+                    .append("proxy_address=").append(proxyAddr).append("\n")
+                    .append("proxy_bypass=").append(proxyBypass).append("\n")
+                    .append("http_proxy=").append(String.valueOf(isHTTPProxy)).append("\n")
+                    ;
             writer.flush();
             writer.close();
 
@@ -322,7 +327,12 @@ public class IOUtils {
                 String cfg;
                 while ((cfg = reader.readLine()) != null) {
                     var key = cfg.split("=")[0];
-                    var value = cfg.split("=")[1];
+                    var value = "";
+                    try {
+                        value = cfg.split("=")[1];
+                    } catch (ArrayIndexOutOfBoundsException e) {
+                        log.error("No value found for key {}. Skipping...", key);
+                    }
                     switch (key) {
                         case "save_location" -> downloadPath = value;
                         case "theme" -> theme = value;
@@ -347,12 +357,19 @@ public class IOUtils {
                                 lastSavedDir = Files.exists(Paths.get(value)) ? value : System.getProperty("user.home");
                         case "user_agent" -> userAgent = value;
                         case "user_agent_enabled" -> userAgentEnabled = value.equals("true");
+                        case "proxy_mode" -> proxyMode = ProxyMode.valueOf(value);
+                        case "proxy_address" -> proxyAddr = value;
+                        case "proxy_bypass" -> proxyBypass = value;
+                        case "http_proxy" -> isHTTPProxy = value.equals("true");
                     }
                 }
                 log.info("Read config");
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
+        } catch (Exception e) {
+            log.error("Error reading config", e);
+            throw new RuntimeException();
         }
     }
 

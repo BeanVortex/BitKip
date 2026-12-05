@@ -38,7 +38,7 @@ public class RefreshController implements FXMLController {
     @Override
     public void initAfterStage() {
         updateTheme(stage.getScene());
-        urlField.textProperty().addListener((o, ol, n) -> {
+        urlField.textProperty().addListener((_, _, n) -> {
             errorLabel.setVisible(false);
             saveBtn.setDisable(false);
             resumeBtn.setDisable(false);
@@ -90,6 +90,6 @@ public class RefreshController implements FXMLController {
         var url = urlField.getText();
         dm.setUri(url);
         DownloadsRepo.updateDownloadProperty(DownloadsRepo.COL_URL, url, dm.getId());
-        log.info("URL refreshed for : " + dm.getName());
+        log.info("URL refreshed for : {}", dm.getName());
     }
 }

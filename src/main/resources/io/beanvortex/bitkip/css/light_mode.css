@@ -118,11 +118,6 @@
     -fx-font-size: 10pt;
 }
 
-.circleTheme {
-    -fx-fill: -fx-dark-primary-color;
-    -fx-cursor: hand;
-}
-
 .tree-cell {
     -fx-background-color: -fx-primary-color;
     -fx-text-fill: -fx-text-color;
@@ -271,4 +266,8 @@
 .date-picker .cell {
     -fx-background-color: -fx-secondary-color;
     -fx-text-fill: -fx-text-color;
+}
+
+.circleThemeLight {
+    -fx-stroke: -fx-green-color;
 }

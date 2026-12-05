@@ -17,7 +17,8 @@ import java.util.*;
 
 public class AppConfigs {
 
-    public static final String VERSION = "1.6.2";
+    public static final String VERSION = "1.6.3";
+    public static final String fireFoxExtensionURL = "https://addons.mozilla.org/en-US/firefox/addon/bitkip-add-on/";
 
     public static final String dataPath = System.getProperty("user.home")
             + File.separator + "Documents"
@@ -29,7 +30,10 @@ public class AppConfigs {
             + File.separator + "Downloads"
             + File.separator + "BitKip" + File.separator;
 
-    public static final String defaultTheme = "light";
+
+    public enum ProxyMode { NONE, SYSTEM, MANUAL }
+
+    public static final String defaultTheme = "dark";
     public static String theme = defaultTheme;
     public static final boolean defaultStartup = true;
     public static boolean startup = defaultStartup;
@@ -49,6 +53,14 @@ public class AppConfigs {
     public static String userAgent = defaultUserAgent;
     public static final boolean defaultUserAgentEnabled = false;
     public static boolean userAgentEnabled = defaultUserAgentEnabled;
+    public static final ProxyMode defaultProxyMode = ProxyMode.SYSTEM;
+    public static ProxyMode proxyMode = defaultProxyMode;
+    public static final String defaultProxyAddr = "127.0.0.1:1819";
+    public static String proxyAddr = defaultProxyAddr;
+    public static final String defaultProxyBypass = "localhost, 127.0.0.1, ::1";
+    public static String proxyBypass = defaultProxyBypass;
+    public static final boolean defaultIsHTTPProxy = true;
+    public static boolean isHTTPProxy = defaultIsHTTPProxy;
     public static final int defaultConnectionTimeout = 3000;
     public static int connectionTimeout = defaultConnectionTimeout;
     public static final int defaultReadTimeout = 3000;

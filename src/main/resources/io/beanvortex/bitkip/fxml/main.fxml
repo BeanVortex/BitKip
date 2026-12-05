@@ -20,7 +20,9 @@
               spacing="10">
             <Button fx:id="menuFile" text="File" styleClass="toolbar_menu,bold"/>
             <Button fx:id="operationMenu" text="Operation" styleClass="toolbar_menu,bold"/>
-            <Button fx:id="moreBtn" text="More" styleClass="toolbar_menu,bold"/>
+            <Button fx:id="logsBtn" text="Logs" styleClass="toolbar_menu,bold"/>
+            <Button fx:id="installExBtn" text="Extension" styleClass="toolbar_menu,bold"/>
+            <Button fx:id="aboutBtn" text="About" styleClass="toolbar_menu,bold"/>
             <Region HBox.hgrow="ALWAYS"/>
         </HBox>
     </HBox>

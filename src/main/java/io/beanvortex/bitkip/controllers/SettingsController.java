@@ -17,12 +17,10 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TabPane;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.stage.DirectoryChooser;
@@ -40,16 +38,22 @@ import java.util.concurrent.Executors;
 public class SettingsController implements FXMLController {
 
     @FXML
+    private HBox proxyBox1, proxyBox2, proxyBox3;
+    @FXML
+    private RadioButton httpProxyRadio, socksProxyRadio;
+    @FXML
+    private ComboBox<AppConfigs.ProxyMode> proxyCombo;
+    @FXML
     private CheckBox immediateCheck, startupCheck, hideStartCheck, triggerOffCheck, agentCheck, addDownCheck,
             continueCheck, completeDialogCheck, errorNotificationCheck, startFastQueueCheck, trustAllServersCheck, serverCheck, lessCpuCheck;
     @FXML
-    private VBox root, actionArea, queueContainer;
+    private VBox root, actionArea, queueContainer, downloadContainer;
     @FXML
     private TabPane tabPane;
     @FXML
     private Label agentDesc, lblLocation, savedLabel;
     @FXML
-    private TextField agentField, connectionField, readField, rateLimitField, retryField, portField;
+    private TextField agentField, connectionField, readField, rateLimitField, retryField, portField, proxyField, proxyBypassField;
 
 
     private Stage stage;
@@ -124,6 +128,30 @@ public class SettingsController implements FXMLController {
         agentField.setDisable(!AppConfigs.userAgentEnabled);
         connectionField.setText(String.valueOf(AppConfigs.connectionTimeout));
         readField.setText(String.valueOf(AppConfigs.readTimeout));
+        proxyCombo.getItems().addAll(AppConfigs.ProxyMode.SYSTEM, AppConfigs.ProxyMode.MANUAL, AppConfigs.ProxyMode.NONE);
+        proxyCombo.setValue(AppConfigs.proxyMode);
+        proxyField.setText(AppConfigs.proxyAddr);
+        onProxyModeUpdate();
+        proxyBypassField.setText(AppConfigs.proxyBypass);
+        initProxyRadio();
+
+    }
+
+    private void initProxyRadio() {
+        httpProxyRadio.setSelected(AppConfigs.isHTTPProxy);
+        socksProxyRadio.setSelected(!AppConfigs.isHTTPProxy);
+        var group = new ToggleGroup();
+        httpProxyRadio.setToggleGroup(group);
+        socksProxyRadio.setToggleGroup(group);
+        group.selectedToggleProperty().addListener((_, ov, nv) -> {
+            if (nv == null) {
+                if (ov != null)
+                    ov.setSelected(true);
+                return;
+            }
+            AppConfigs.isHTTPProxy = (nv == httpProxyRadio);
+            IOUtils.saveConfigs();
+        });
     }
 
     private void initQueues() {
@@ -183,11 +211,24 @@ public class SettingsController implements FXMLController {
     }
 
     @FXML
-    private void onThemeChange(MouseEvent mouseEvent) {
+    private void onLightTheme(MouseEvent mouseEvent) {
         if (mouseEvent.getButton() != MouseButton.PRIMARY)
             return;
-        if (AppConfigs.theme.equals("light")) ThemeSubject.setTheme("dark");
-        else ThemeSubject.setTheme("light");
+        ThemeSubject.setTheme("light");
+        IOUtils.saveConfigs();
+    }
+    @FXML
+    private void onDarkTheme(MouseEvent mouseEvent) {
+        if (mouseEvent.getButton() != MouseButton.PRIMARY)
+            return;
+        ThemeSubject.setTheme("dark");
+        IOUtils.saveConfigs();
+    }
+    @FXML
+    private void onBlackTheme(MouseEvent mouseEvent) {
+        if (mouseEvent.getButton() != MouseButton.PRIMARY)
+            return;
+        ThemeSubject.setTheme("black");
         IOUtils.saveConfigs();
     }
 
@@ -214,6 +255,7 @@ public class SettingsController implements FXMLController {
         AppConfigs.startFastQueue = startFastQueueCheck.isSelected();
         IOUtils.saveConfigs();
     }
+
     @FXML
     private void onTrustAllServersCheck() {
         AppConfigs.trustAllServers = trustAllServersCheck.isSelected();
@@ -228,6 +270,8 @@ public class SettingsController implements FXMLController {
         AppConfigs.readTimeout = Integer.parseInt(readField.getText());
         AppConfigs.connectionTimeout = Integer.parseInt(connectionField.getText());
         AppConfigs.userAgent = agentField.getText();
+        AppConfigs.proxyAddr = proxyField.getText();
+        AppConfigs.proxyBypass = proxyBypassField.getText();
         IOUtils.saveConfigs();
         showSavedMessage();
     }
@@ -263,18 +307,28 @@ public class SettingsController implements FXMLController {
         AppConfigs.serverPort = AppConfigs.defaultServerPort;
         AppConfigs.showCompleteDialog = AppConfigs.defaultShowCompleteDialog;
         AppConfigs.showErrorNotifications = AppConfigs.defaultShowErrorNotifications;
+        AppConfigs.startFastQueue = AppConfigs.defaultStartFastQueue;
+        AppConfigs.trustAllServers = AppConfigs.defaultTrustAllServers;
         AppConfigs.triggerTurnOffOnEmptyQueue = AppConfigs.defaultTriggerTurnOffOnEmptyQueue;
         AppConfigs.continueOnLostConnectionLost = AppConfigs.defaultContinueOnLostConnectionLost;
         AppConfigs.downloadRetryCount = AppConfigs.defaultDownloadRetryCount;
         AppConfigs.downloadRateLimitCount = AppConfigs.defaultDownloadRateLimitCount;
         AppConfigs.downloadImmediately = AppConfigs.defaultDownloadImmediately;
+        AppConfigs.addSameDownload  = AppConfigs.defaultAddSameDownload;
+        AppConfigs.hideOnStart = AppConfigs.defaultHideOnStart;
+        AppConfigs.startup = AppConfigs.defaultStartup;
         AppConfigs.userAgent = AppConfigs.defaultUserAgent;
         AppConfigs.userAgentEnabled = AppConfigs.defaultUserAgentEnabled;
         AppConfigs.connectionTimeout = AppConfigs.defaultConnectionTimeout;
         AppConfigs.readTimeout = AppConfigs.defaultReadTimeout;
         AppConfigs.lessCpuIntensive = AppConfigs.defaultLessCpuIntensive;
+        AppConfigs.proxyMode = AppConfigs.defaultProxyMode;
+        AppConfigs.proxyAddr = AppConfigs.defaultProxyAddr;
+        AppConfigs.proxyBypass = AppConfigs.defaultProxyBypass;
+        AppConfigs.isHTTPProxy = AppConfigs.defaultIsHTTPProxy;
         IOUtils.saveConfigs();
         initElements();
+        initStartup();
         showSavedMessage();
     }
 
@@ -283,6 +337,37 @@ public class SettingsController implements FXMLController {
         AppConfigs.userAgentEnabled = agentCheck.isSelected();
         IOUtils.saveConfigs();
         agentField.setDisable(!AppConfigs.userAgentEnabled);
+    }
+
+    @FXML
+    private void onProxyChanged() {
+        AppConfigs.proxyMode = proxyCombo.getValue();
+        IOUtils.saveConfigs();
+        onProxyModeUpdate();
+    }
+
+    private void onProxyModeUpdate() {
+        switch (AppConfigs.proxyMode) {
+            case NONE -> {
+                downloadContainer.getChildren().remove(proxyBox1);
+                downloadContainer.getChildren().remove(proxyBox2);
+                downloadContainer.getChildren().remove(proxyBox3);
+            }
+            case SYSTEM -> {
+                downloadContainer.getChildren().remove(proxyBox1);
+                downloadContainer.getChildren().remove(proxyBox2);
+                if (!downloadContainer.getChildren().contains(proxyBox3))
+                    downloadContainer.getChildren().add(13, proxyBox3);
+            }
+            case MANUAL -> {
+                if (!downloadContainer.getChildren().contains(proxyBox1))
+                    downloadContainer.getChildren().add(13, proxyBox1);
+                if (!downloadContainer.getChildren().contains(proxyBox2))
+                    downloadContainer.getChildren().add(14, proxyBox2);
+                if (!downloadContainer.getChildren().contains(proxyBox3))
+                    downloadContainer.getChildren().add(15, proxyBox3);
+            }
+        }
     }
 
     @FXML
@@ -391,4 +476,6 @@ public class SettingsController implements FXMLController {
         tabPane.getSelectionModel().select(2);
         queueController.setSelectedQueue(selectedQueue);
     }
+
+
 }

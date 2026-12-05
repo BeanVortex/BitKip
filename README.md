@@ -16,6 +16,7 @@
 - [x] Track and control download progress and state
 - [x] Search downloads
 - [x] Move downloads to another path 
+- [x] Shortcuts inside the app
 - [x] Save chunks parts in application folders to isolate BitKip filesystem usage
 - [x] Add Links in single and batch way
 - [x] Ability to refresh expired or damaged links
@@ -26,10 +27,11 @@
 - [x] Determine how many simultaneous downloads to start in a queue
 - [x] Queue Scheduler including start date or daily schedules, stop time schedule and turn off/sleep schedule for when a queue is done/finished
 - [x] Mechanisms to move and delete files across queues and settings
-- [x] Import links from a file
-- [x] Export links to a file
+- [x] Import links from a file or clipboard
+- [x] Export links to a file or clipboard
+- [x] Proxy settings
 - [x] Viewing logs of the application
-- [x] Settings for customization (includes dark mode)
+- [x] Light, Dark and Black themes
 - [x] You can change download behavior like user agent, retry counts
 - [x] Interaction with the user clicks and inputs on a browser through BitKip Extensions
 - [x] Tricky feature: You can create an empty queue and schedule it to run on a specific date and time and set the scheduler to turn off or sleep the computer, in this case you have a scheduler to sleep or turn off the computer :)
@@ -63,6 +65,7 @@ Preview of the extension:
 ![main](./readme-img/main.png)
 ![single](./readme-img/single.png)
 ![details](./readme-img/details.png)
+![details2](./readme-img/details2.png)
 ![batch](./readme-img/batch.png)
 ![batch list](./readme-img/batch-list.png)
 ![queue settings](./readme-img/queue-settings.png)

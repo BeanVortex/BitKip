@@ -302,7 +302,7 @@ public class BatchList implements QueueObserver {
 
     @FXML
     private void onSelectLocation(ActionEvent e) {
-        var path = DownloadUtils.selectLocation(FxUtils.getStageFromEvent(e));
+        var path = DownloadUtils.selectLocation(FxUtils.getStageFromEvent(e), true);
         if (path != null)
             locationField.setText(path);
 //        DownloadUtils.handleError(() -> DownloadUtils.checkIfFileIsOKToSave(locationField.getText(),

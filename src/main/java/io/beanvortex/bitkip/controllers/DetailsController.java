@@ -19,6 +19,7 @@ import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.input.ClipboardContent;
@@ -204,12 +205,7 @@ public class DetailsController implements FXMLController {
                         speed = 0;
                     } else
                         dm.setDownloaded(bytes);
-
-                    dm.setSpeed(speed);
-                    dm.setDownloadStatus(DownloadStatus.Downloading);
-
                     speedLbl.setText(IOUtils.formatBytes(speed));
-                    statusLbl.setText("Status: " + DownloadStatus.Downloading);
                     var downloadOf = "%s / %s"
                             .formatted(IOUtils.formatBytes(bytes),
                                     IOUtils.formatBytes(dm.getSize()));
@@ -224,17 +220,28 @@ public class DetailsController implements FXMLController {
         else
             dt.valueProperty().addListener((_, _, bytes) -> {
                 if (!isPaused.get()) {
-                    dm.setDownloadStatus(DownloadStatus.Downloading);
                     dm.setDownloaded(bytes);
-                    statusLbl.setText("Status: " + DownloadStatus.Downloading);
                     var downloadOf = "%s / %s".formatted(IOUtils.formatBytes(bytes), IOUtils.formatBytes(0));
                     downloadedOfLbl.setText(downloadOf);
-                    remainingLbl.setText("Not Clear");
                 }
             });
     }
 
     private void progressListener(DownloadTask dt) {
+        dt.stateProperty().addListener((_, _, n) -> {
+            if (n.equals(Worker.State.FAILED))
+                isPaused.set(true);
+            if (n.equals(Worker.State.SCHEDULED)){
+                dm.setDownloadStatus(DownloadStatus.Trying);
+                statusLbl.setText("Status: " + DownloadStatus.Trying);
+                remainingLbl.setText("Remaining: Not Clear");
+            }
+            if (n.equals(Worker.State.RUNNING)){
+                dm.setDownloadStatus(DownloadStatus.Downloading);
+                statusLbl.setText("Status: " + DownloadStatus.Downloading);
+                remainingLbl.setText("Remaining: Not Clear");
+            }
+        });
         dt.progressProperty().addListener((_, _, progress) -> {
             downloadProgress.setProgress(progress.floatValue());
             progressLbl.setText("Progress: %.2f%%".formatted(progress.floatValue() * 100));
@@ -277,16 +284,16 @@ public class DetailsController implements FXMLController {
         if (dm.getDownloadStatus() == DownloadStatus.Completed)
             return;
         controlBtn.setDisable(false);
-
         controlBtn.setText(paused ? (dm.isResumable() ? "Resume" : "Restart") : "Pause");
-        if (paused)
-            remainingLbl.setText("Remaining: Paused");
+        remainingLbl.setText("Remaining: " + (paused ? "Paused" : "Not Clear"));
         if (dm.getDownloadStatus() == DownloadStatus.Merging) {
             setPauseButtonDisable(true);
             updateLabels("Status: " + DownloadStatus.Merging.name(), "Remaining: Merging");
             downloadProgress.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
         } else
-            statusLbl.setText("Status: " + (paused ? DownloadStatus.Paused : DownloadStatus.Downloading));
+            statusLbl.setText("Status: " + (paused
+                    ? DownloadStatus.Paused
+                    : (dm.getDownloadStatus().equals(DownloadStatus.Trying) ? DownloadStatus.Trying : DownloadStatus.Downloading)));
         var downloadOf = "%s / %s"
                 .formatted(IOUtils.formatBytes(dm.getDownloaded()),
                         IOUtils.formatBytes(dm.getSize()));
@@ -313,6 +320,7 @@ public class DetailsController implements FXMLController {
         };
         if (isPaused.get()) {
             statusLbl.setText("Status: " + DownloadStatus.Trying);
+            remainingLbl.setText("Remaining: Not Clear");
             controlBtn.setDisable(true);
             if (!usernameField.getText().equals("***") && !passwordField.getText().equals("***")) {
                 dm.setCredentials(new Credentials(usernameField.getText(), passwordField.getText()));
@@ -405,7 +413,7 @@ public class DetailsController implements FXMLController {
 
     @FXML
     private void onFolderOpen() {
-        DownloadOpUtils.openContainingFolder(dm.getFilePath());
+        DownloadOpUtils.openContainingFolder(dm);
         stage.close();
     }
 

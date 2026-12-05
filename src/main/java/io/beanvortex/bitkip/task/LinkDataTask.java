@@ -8,7 +8,6 @@ import javafx.concurrent.Task;
 import lombok.Setter;
 import reactor.core.publisher.Flux;
 
-import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.util.List;
 
@@ -32,12 +31,7 @@ public class LinkDataTask extends Task<Flux<LinkModel>> {
                 if (cancel)
                     break;
                 HttpURLConnection connection;
-                try {
-                    connection = DownloadUtils.connect(lm.getUri(), credentials, true);
-                } catch (IOException e) {
-                    fluxSink.error(new RuntimeException(e));
-                    return;
-                }
+                connection = DownloadUtils.connect(lm.getUri(), credentials, true);
                 var uri = lm.getUri();
                 var fileSize = DownloadUtils.getFileSize(connection);
                 var fileName = DownloadUtils.extractFileName(uri, connection);

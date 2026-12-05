@@ -234,7 +234,7 @@ public class BatchDownload implements QueueObserver {
 
     @FXML
     private void onSelectLocation(ActionEvent e) {
-        var path = DownloadUtils.selectLocation(FxUtils.getStageFromEvent(e));
+        var path = DownloadUtils.selectLocation(FxUtils.getStageFromEvent(e), true);
         if (path != null)
             locationField.setText(path);
         if (tempLink != null)

@@ -6,9 +6,12 @@ import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.layout.HBox;
+import javafx.stage.Stage;
 import org.controlsfx.control.Notifications;
 
 import java.io.File;
@@ -34,22 +37,24 @@ public class MenuUtils {
         var batchDownload = new Label("New batch download");
         var settings = new Label("Settings");
         var queueSettings = new Label("Queue settings");
+        var importClipboardLinks = new Label("Import links from clipboard");
         var importLinks = new Label("Import links");
         var exportLinks = new Label("Export links");
         var exit = new Label("Exit");
-        var lbls = List.of(addLink, batchDownload, settings, queueSettings, importLinks, exportLinks, exit);
-        var keyCodes = Arrays.asList(NEW_DOWNLOAD_KEY, NEW_BATCH_KEY, SETTINGS_KEY, null, null, null, QUIT_KEY);
+        var lbls = List.of(addLink, batchDownload, settings, queueSettings, importClipboardLinks, importLinks, exportLinks, exit);
+        var keyCodes = Arrays.asList(NEW_DOWNLOAD_KEY, NEW_BATCH_KEY, SETTINGS_KEY, null, CLIP_LINKS_KEY, null, null, QUIT_KEY);
         var menuItems = createMapMenuItems(lbls, keyCodes);
         c.getItems().addAll(menuItems.values());
         menuFile.setContextMenu(c);
-        menuFile.setOnMouseClicked(event -> c.show(menuFile, Side.BOTTOM, 0, 0));
-        menuItems.get(addLink).setOnAction(e -> DownloadOpUtils.newDownload(true));
-        menuItems.get(batchDownload).setOnAction(e -> DownloadOpUtils.newDownload(false));
-        menuItems.get(settings).setOnAction(e -> FxUtils.newSettingsStage(false, null));
-        menuItems.get(queueSettings).setOnAction(e -> FxUtils.newSettingsStage(true, null));
+        menuFile.setOnMouseClicked(_ -> c.show(menuFile, Side.BOTTOM, 0, 0));
+        menuItems.get(addLink).setOnAction(_ -> DownloadOpUtils.newDownload(true));
+        menuItems.get(batchDownload).setOnAction(_ -> DownloadOpUtils.newDownload(false));
+        menuItems.get(settings).setOnAction(_ -> FxUtils.newSettingsStage(false, null));
+        menuItems.get(queueSettings).setOnAction(_ -> FxUtils.newSettingsStage(true, null));
+        menuItems.get(importClipboardLinks).setOnAction(_ -> FxUtils.pasteClipboard());
         menuItems.get(importLinks).setOnAction(DownloadOpUtils::importLinks);
-        menuItems.get(exportLinks).setOnAction(e -> DownloadOpUtils.exportLinks(ALL_DOWNLOADS_QUEUE));
-        menuItems.get(exit).setOnAction(e -> Platform.exit());
+        menuItems.get(exportLinks).setOnAction(_ -> DownloadOpUtils.exportLinks(ALL_DOWNLOADS_QUEUE));
+        menuItems.get(exit).setOnAction(_ -> Platform.exit());
     }
 
     public static void initOperationMenu(Button operationMenu) {
@@ -77,7 +82,8 @@ public class MenuUtils {
         var lbls = List.of(openLbl, openFolderLbl, resumeLbl, pauseLbl, pauseAllLbl, refreshLbl, copyLbl,
                 restartLbl, locationLbl, exportLinkLbl, deleteLbl, deleteWithFileLbl);
         var keyCodes = Arrays.asList(OPEN_KEY, OPEN_FOLDER_KEY, RESUME_KEY,
-                PAUSE_KEY, PAUSE_ALL_KEY, REFRESH_KEY, COPY_KEY, RESTART_KEY, LOCATION_KEY, EXPORT_KEY, DELETE_KEY, DELETE_FILE_KEY);
+                PAUSE_KEY, PAUSE_ALL_KEY, REFRESH_KEY, COPY_KEY, RESTART_KEY, LOCATION_KEY, EXPORT_KEY, DELETE_KEY,
+                DELETE_FILE_KEY, NEW_QUEUE_KEY, null, null, null, null, null, null);
         var menuItems = createMapMenuItems(lbls, keyCodes);
 
         var split = new SeparatorMenuItem();
@@ -111,7 +117,7 @@ public class MenuUtils {
         c.getItems().addAll(menuItems.values());
         operationMenu.setContextMenu(c);
 
-        operationMenu.setOnMouseClicked(event -> {
+        operationMenu.setOnMouseClicked(_ -> {
             var selectedItems = mainTableUtils.getSelected();
             disableMenuItems(resumeLbl, pauseLbl, pauseAllLbl, openLbl, openFolderLbl, deleteFromQueueLbl, addToFastQueueLbl, refreshLbl,
                     copyLbl, restartLbl, locationLbl, exportLinkLbl, addToQueueLbl, deleteLbl, deleteWithFileLbl, menuItems, selectedItems);
@@ -123,27 +129,27 @@ public class MenuUtils {
             c.show(operationMenu, Side.BOTTOM, 0, 0);
         });
 
-        menuItems.get(openLbl).setOnAction(e -> DownloadOpUtils.openFiles(mainTableUtils.getSelected()));
-        menuItems.get(openFolderLbl).setOnAction(e -> DownloadOpUtils.openContainingFolder(mainTableUtils.getSelected().getFirst().getFilePath()));
-        menuItems.get(resumeLbl).setOnAction(e -> DownloadOpUtils.resumeDownloads(mainTableUtils.getSelected(), 0, 0, null));
-        menuItems.get(pauseLbl).setOnAction(e -> DownloadOpUtils.pauseDownloads(mainTableUtils.getSelected()));
-        menuItems.get(pauseAllLbl).setOnAction(e -> DownloadOpUtils.pauseAllDownloads());
-        menuItems.get(exportLinkLbl).setOnAction(e -> DownloadOpUtils.exportLinks(mainTableUtils.getSelectedUrls()));
-        menuItems.get(refreshLbl).setOnAction(e -> DownloadOpUtils.refreshDownload(mainTableUtils.getSelected()));
-        menuItems.get(copyLbl).setOnAction(e -> FxUtils.setClipboard(mainTableUtils.getSelected().getFirst().getUri()));
-        menuItems.get(restartLbl).setOnAction(e -> DownloadOpUtils.restartDownloads(mainTableUtils.getSelected(), null));
-        menuItems.get(locationLbl).setOnAction(e -> DownloadOpUtils.changeLocation(mainTableUtils.getSelected(), e));
-        menuItems.get(deleteLbl).setOnAction(e -> DownloadOpUtils.deleteDownloads(mainTableUtils.getSelected(), false));
-        menuItems.get(deleteWithFileLbl).setOnAction(e -> DownloadOpUtils.deleteDownloads(mainTableUtils.getSelected(), true));
-        menuItems.get(newQueueLbl).setOnAction(e -> FxUtils.newQueueStage());
-        menuItems.get(deleteFromQueueLbl).setOnAction(e -> deleteFromQueue());
-        menuItems.get(addToFastQueueLbl).setOnAction(e -> {
+        menuItems.get(openLbl).setOnAction(_ -> DownloadOpUtils.openFiles(mainTableUtils.getSelected()));
+        menuItems.get(openFolderLbl).setOnAction(_ -> DownloadOpUtils.openContainingFolder(mainTableUtils.getSelected().getFirst().getFilePath()));
+        menuItems.get(resumeLbl).setOnAction(_ -> DownloadOpUtils.resumeDownloads(mainTableUtils.getSelected(), 0, 0, null));
+        menuItems.get(pauseLbl).setOnAction(_ -> DownloadOpUtils.pauseDownloads(mainTableUtils.getSelected()));
+        menuItems.get(pauseAllLbl).setOnAction(_ -> DownloadOpUtils.pauseAllDownloads());
+        menuItems.get(exportLinkLbl).setOnAction(_ -> DownloadOpUtils.exportLinks(mainTableUtils.getSelectedUrls()));
+        menuItems.get(refreshLbl).setOnAction(_ -> DownloadOpUtils.refreshDownload(mainTableUtils.getSelected()));
+        menuItems.get(copyLbl).setOnAction(_ -> FxUtils.setClipboard(mainTableUtils.getSelected().getFirst().getUri()));
+        menuItems.get(restartLbl).setOnAction(_ -> DownloadOpUtils.restartDownloads(mainTableUtils.getSelected(), null));
+        menuItems.get(locationLbl).setOnAction(_ -> DownloadOpUtils.changeLocation(mainTableUtils.getSelected(),  (Stage) c.getScene().getWindow()));
+        menuItems.get(deleteLbl).setOnAction(_ -> DownloadOpUtils.deleteDownloads(mainTableUtils.getSelected(), false));
+        menuItems.get(deleteWithFileLbl).setOnAction(_ -> DownloadOpUtils.deleteDownloads(mainTableUtils.getSelected(), true));
+        menuItems.get(newQueueLbl).setOnAction(_ -> FxUtils.newQueueStage());
+        menuItems.get(deleteFromQueueLbl).setOnAction(_ -> deleteFromQueue());
+        menuItems.get(addToFastQueueLbl).setOnAction(_ -> {
             var fastQueue = QueueModel.createFastQueue(mainTableUtils.getSelected());
             moveDownloadsToQueue(mainTableUtils.getSelected(), fastQueue);
             if (startFastQueue)
                 startFastQueue(fastQueue);
         });
-        menuItems.get(queueSettingLbl).setOnAction(e -> FxUtils.newSettingsStage(true, null));
+        menuItems.get(queueSettingLbl).setOnAction(_ -> FxUtils.newSettingsStage(true, null));
     }
 
     private static void disableEnableStartStopQueue(Menu startQueueMenu, Menu stopQueueMenu) {
@@ -186,15 +192,15 @@ public class MenuUtils {
         menuItems.get(deleteWithFileLbl).setDisable(selectedItems.isEmpty());
         menuItems.get(deleteFromQueueLbl).setDisable(selectedItems.isEmpty());
 
-        selectedItems.filtered(dm -> staticQueueNames.stream()
+        selectedItems.filtered(_ -> staticQueueNames.stream()
                         .anyMatch(s -> currentSelectedQueue.equals(s)))
                 .stream()
                 .findFirst()
-                .ifPresentOrElse(dm -> menuItems.get(deleteFromQueueLbl).setDisable(true),
+                .ifPresentOrElse(_ -> menuItems.get(deleteFromQueueLbl).setDisable(true),
                         () -> menuItems.get(deleteFromQueueLbl).setDisable(selectedItems.isEmpty()));
 
         selectedItems.stream().filter(dm -> dm.getDownloadStatus() == DownloadStatus.Paused)
-                .findFirst().ifPresent(dm -> {
+                .findFirst().ifPresent(_ -> {
                     menuItems.get(pauseLbl).setDisable(true);
                     menuItems.get(openLbl).setDisable(true);
                     if (selectedItems.size() == 1)
@@ -207,7 +213,7 @@ public class MenuUtils {
                 });
         selectedItems.stream().filter(dm -> dm.getDownloadStatus() == DownloadStatus.Downloading
                         || dm.getDownloadStatus() == DownloadStatus.Trying)
-                .findFirst().ifPresent(dm -> {
+                .findFirst().ifPresent(_ -> {
                     menuItems.get(resumeLbl).setDisable(true);
                     menuItems.get(pauseLbl).setDisable(false);
                     menuItems.get(openLbl).setDisable(true);
@@ -220,7 +226,7 @@ public class MenuUtils {
                     menuItems.get(addToFastQueueLbl).setDisable(true);
                 });
         selectedItems.stream().filter(dm -> dm.getDownloadStatus() == DownloadStatus.Completed)
-                .findFirst().ifPresent(dm -> {
+                .findFirst().ifPresent(_ -> {
                     menuItems.get(resumeLbl).setDisable(true);
                     menuItems.get(pauseLbl).setDisable(true);
                     menuItems.get(openLbl).setDisable(false);
@@ -233,29 +239,7 @@ public class MenuUtils {
                     menuItems.get(addToFastQueueLbl).setDisable(false);
                 });
         selectedItems.stream().filter(dm -> dm.getDownloadStatus() == DownloadStatus.Merging)
-                .findFirst().ifPresent(dm -> menuItems.values().forEach(menuItem -> menuItem.setDisable(true)));
-    }
-
-    public static void initMoreMenu(Button moreBtn, TableView<DownloadModel> table) {
-        var c = new ContextMenu();
-        var checkForUpdatesLbl = new Label("Check updates");
-        var installExtensionLbl = new Label("Install extension");
-        var logsLbl = new Label("Logs");
-        var aboutLbl = new Label("About");
-
-        var lbls = List.of(logsLbl, checkForUpdatesLbl, installExtensionLbl, aboutLbl);
-        var menuItems = createMapMenuItems(lbls, null);
-        c.getItems().addAll(menuItems.values());
-        moreBtn.setContextMenu(c);
-        moreBtn.setOnAction(event -> {
-            table.getSelectionModel().clearSelection();
-            c.show(moreBtn, Side.BOTTOM, 0, 0);
-        });
-
-        menuItems.get(logsLbl).setOnAction(e -> FxUtils.newLogsStage());
-        menuItems.get(checkForUpdatesLbl).setOnAction(e -> MoreUtils.checkUpdates(true));
-        menuItems.get(installExtensionLbl).setOnAction(e -> MoreUtils.downloadExtension());
-        menuItems.get(aboutLbl).setOnAction(e -> FxUtils.newAboutStage());
+                .findFirst().ifPresent(_ -> menuItems.values().forEach(menuItem -> menuItem.setDisable(true)));
     }
 
     private static void initQueueMenuList(Menu addToQueueMenu, Menu startQueueMenu, Menu stopQueueMenu) {
@@ -282,7 +266,7 @@ public class MenuUtils {
 
         initAddToQueueMenu(addToQueueMenu, addToQueueItems);
 
-        startQueueMenu.getItems().forEach(startItem -> startItem.setOnAction(e ->
+        startQueueMenu.getItems().forEach(startItem -> startItem.setOnAction(_ ->
                 stopQueueItems.keySet()
                         .stream()
                         .filter(stopItem -> ((Label) stopItem.getGraphic()).getText()
@@ -294,7 +278,7 @@ public class MenuUtils {
                         })
         ));
 
-        stopQueueMenu.getItems().forEach(stopItem -> stopItem.setOnAction(e ->
+        stopQueueMenu.getItems().forEach(stopItem -> stopItem.setOnAction(_ ->
                 startQueueItems.keySet()
                         .stream()
                         .filter(startItem -> ((Label) startItem.getGraphic()).getText()
@@ -332,7 +316,7 @@ public class MenuUtils {
     }
 
     public static void initAddToQueueMenu(Menu addToQueueMenu, LinkedHashMap<MenuItem, QueueModel> addToQueueItems) {
-        addToQueueMenu.getItems().forEach(menuItem -> menuItem.setOnAction(e -> {
+        addToQueueMenu.getItems().forEach(menuItem -> menuItem.setOnAction(_ -> {
                     var qm = addToQueueItems.get(menuItem);
                     var notObserved = new ArrayList<>(mainTableUtils.getSelected());
                     moveDownloadsToQueue(notObserved, qm);
@@ -388,16 +372,33 @@ public class MenuUtils {
     }
 
 
-    public static LinkedHashMap<Label, MenuItem> createMapMenuItems(List<Label> lbls, List<KeyCodeCombination> keyCodes) {
+    public static LinkedHashMap<Label, MenuItem> createMapMenuItems(
+            List<Label> lbls, List<KeyCodeCombination> keyCodes) {
+
         var menuItems = new LinkedHashMap<Label, MenuItem>();
+
         for (int i = 0; i < lbls.size(); i++) {
-            lbls.get(i).setPrefWidth(180);
+            var label = lbls.get(i);
+            label.setMinWidth(130);
+            label.setPrefWidth(180);
+
+            var shortcutText = "";
+            if (keyCodes != null && i < keyCodes.size() && keyCodes.get(i) != null) {
+                shortcutText = keyCodes.get(i).getDisplayText();
+            }
+
+            var shortcutLabel = new Label(shortcutText);
+
+            shortcutLabel.setMinWidth(90);
+            shortcutLabel.setPrefWidth(90);
+            shortcutLabel.setAlignment(Pos.CENTER_RIGHT);
+            var graphic = new HBox(0, label, shortcutLabel);
             var menuItem = new MenuItem();
-            menuItem.setGraphic(lbls.get(i));
-            if (keyCodes != null && keyCodes.get(i) != null)
-                menuItem.setAccelerator(keyCodes.get(i));
-            menuItems.put(lbls.get(i), menuItem);
+            menuItem.setGraphic(graphic);
+
+            menuItems.put(label, menuItem);
         }
+
         return menuItems;
     }
 
