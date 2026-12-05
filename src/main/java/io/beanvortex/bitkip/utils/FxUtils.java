@@ -389,10 +389,31 @@ public class FxUtils {
     }
 
 
-    public static boolean askConfirmation(String title, String header, String content, String primary, String secondary) {
-        var yes = new ButtonType(primary, ButtonBar.ButtonData.YES);
-        var no = new ButtonType(secondary, ButtonBar.ButtonData.NO);
-        return askWithDialog(Alert.AlertType.CONFIRMATION, title, header, content, yes, no);
+    public static Boolean showChoiceDialog(String title, String header, String content,
+                                           String option1, String option2) {
+        var dialog = new Alert(Alert.AlertType.CONFIRMATION);
+        dialog.setTitle(title);
+        dialog.setHeaderText(header);
+        dialog.setContentText(content);
+
+        var btn1 = new ButtonType(option1, ButtonBar.ButtonData.OTHER);
+        var btn2 = new ButtonType(option2, ButtonBar.ButtonData.OTHER);
+        dialog.getButtonTypes().setAll(btn1, btn2, ButtonType.CANCEL);
+
+        var cancelBtn = dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        cancelBtn.setVisible(false);
+        cancelBtn.setManaged(false);
+
+        var stage = (Stage) dialog.getDialogPane().getScene().getWindow();
+        ThemeObserver.updateThemeNotObserved(stage.getScene());
+        var logoPath = getResource("icons/logo.png");
+        if (logoPath != null)
+            stage.getIcons().add(new Image(logoPath.toExternalForm()));
+
+        var result = dialog.showAndWait().orElse(ButtonType.CANCEL);
+        if (result == btn1) return true;
+        if (result == btn2) return false;
+        return null;
     }
 
     public static boolean askWithDialog(Alert.AlertType alertType, String title, String header, String content,

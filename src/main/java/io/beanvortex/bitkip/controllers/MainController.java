@@ -91,12 +91,14 @@ public class MainController implements FXMLController, QueueObserver {
         registerMenuShortcuts();
         logsBtn.setOnAction(_ -> FxUtils.newLogsStage());
         installExBtn.setOnAction(_ -> {
-                    boolean result = FxUtils.askConfirmation("Installing Extension", "Choose browser",
+                    var result = FxUtils.showChoiceDialog("Installing Extension", "Choose browser",
                             "Which browser are you using?", "FireFox", "Chrome-based");
-                    if (result) {
-                        hostServices.showDocument(AppConfigs.fireFoxExtensionURL);
-                    } else
-                        MoreUtils.downloadExtension();
+                    if (result != null){
+                        if (result) {
+                            hostServices.showDocument(AppConfigs.fireFoxExtensionURL);
+                        } else
+                            MoreUtils.downloadExtension();
+                    }
                 }
         );
         aboutBtn.setOnAction(_ -> FxUtils.newAboutStage());
