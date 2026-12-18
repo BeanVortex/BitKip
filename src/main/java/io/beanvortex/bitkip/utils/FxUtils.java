@@ -5,6 +5,7 @@ import io.beanvortex.bitkip.config.observers.ThemeObserver;
 import io.beanvortex.bitkip.controllers.*;
 import io.beanvortex.bitkip.controllers.interfaces.FXMLController;
 import io.beanvortex.bitkip.models.*;
+import io.beanvortex.bitkip.repo.QueuesRepo;
 import io.beanvortex.bitkip.task.FileMoveTask;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
@@ -26,6 +27,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 
 import static io.beanvortex.bitkip.BitKip.getResource;
@@ -342,7 +344,7 @@ public class FxUtils {
         stage.showAndWait();
     }
 
-    public static boolean askToMoveFilesForQueues(List<DownloadModel> downloads, QueueModel desQueue, String newPath) {
+    public static boolean prepareToMoveFilesForQueues(List<DownloadModel> downloads, QueueModel desQueue, String newPath) {
         var downloadsHasFolder = downloads.stream().filter(dm ->
                 !dm.getQueues().stream().filter(QueueModel::hasFolder).toList().isEmpty()
         ).toList();
@@ -359,6 +361,10 @@ public class FxUtils {
         if (desQueue != null && !desQueue.hasFolder())
             return false;
 
+        return askFileMovement(newPath);
+    }
+
+    private static boolean askFileMovement(String newPath) {
         var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
         var no = new ButtonType("No", ButtonBar.ButtonData.NO);
         var alert = new Alert(Alert.AlertType.CONFIRMATION,
@@ -368,12 +374,24 @@ public class FxUtils {
         return showAlert(yes, no, alert);
     }
 
+    public static boolean prepareToRemoveFilesFromQueues(DownloadModel dm, String newPath) {
+        if (dm.getQueues().isEmpty())
+            dm.setQueues(new CopyOnWriteArrayList<>(QueuesRepo.findQueuesOfADownload(dm.getId(), false, false)));
+        var doesTheThirdQueueDoesntHaveFolder = dm.getQueues().stream()
+                .filter(qm -> !staticQueueNames.contains(qm.getName()))
+                .noneMatch(QueueModel::hasFolder);
+        if (doesTheThirdQueueDoesntHaveFolder)
+            return false;
+        return askFileMovement(newPath);
+    }
+
 
     public static boolean askWarning(String header, String content) {
         var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
         var no = new ButtonType("No", ButtonBar.ButtonData.NO);
         return askWarning("Are you sure?", header, content, yes, no);
     }
+
     public static boolean askRed(String header, String content) {
         var yes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
         var no = new ButtonType("No", ButtonBar.ButtonData.NO);
@@ -561,11 +579,12 @@ public class FxUtils {
         content.putString(value);
         clip.setContent(content);
         Notifications.create()
-            .title("Copied to clipboard")
-            .text(value)
-            .showInformation();
+                .title("Copied to clipboard")
+                .text(value)
+                .showInformation();
         log.info("Clipboard set : {}", content);
     }
+
     public static void setClipboard(List<DownloadModel> dms) {
         if (dms == null || dms.isEmpty())
             return;
@@ -576,9 +595,9 @@ public class FxUtils {
         content.putString(str.toString());
         clip.setContent(content);
         Notifications.create()
-            .title("Copied to Clipboard")
-            .text("Links copied")
-            .showInformation();
+                .title("Copied to Clipboard")
+                .text("Links copied")
+                .showInformation();
         log.info("Clipboard set : {}", content);
     }
 

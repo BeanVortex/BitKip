@@ -221,14 +221,14 @@ public class IOUtils {
                 moveFile(dm.getFilePath(), newFilePath);
         } else
             moveFile(dm.getFilePath(), newFilePath);
-        DownloadsRepo.updateDownloadProperty(COL_PATH, "\"" + newFilePath + "\"", dm.getId());
+        DownloadsRepo.updateDownloadProperty(COL_PATH, newFilePath, dm.getId());
     }
 
     public static void moveFilesAndDeleteQueueFolder(String queueName) {
         var downloadsByQueueName = DownloadsRepo.getDownloadsByQueueName(queueName, true);
         downloadsByQueueName.stream()
                 .filter(dm -> dm.getFilePath().contains(downloadPath))
-                .peek(dm -> {
+                .forEach(dm -> {
                     var newFilePath = FileType.determineFileType(dm.getName()).getPath() + dm.getName();
                     moveDownloadFiles(dm, newFilePath);
                 });
@@ -269,7 +269,7 @@ public class IOUtils {
             if (res) {
                 var downloadsByQueueName = DownloadsRepo.getDownloadsByQueueName(queue.getName(), true);
                 var newFilePath = queuesPath + queue.getName() + File.separator;
-                if (FxUtils.askToMoveFilesForQueues(downloadsByQueueName, queue, newFilePath))
+                if (FxUtils.prepareToMoveFilesForQueues(downloadsByQueueName, queue, newFilePath))
                     downloadsByQueueName.forEach(dm -> moveDownloadFiles(dm, newFilePath + dm.getName()));
             }
         } else moveFilesAndDeleteQueueFolder(queue.getName());

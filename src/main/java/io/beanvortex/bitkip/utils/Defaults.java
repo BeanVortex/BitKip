@@ -14,6 +14,8 @@ public class Defaults {
     public static final String MUSIC_QUEUE = "Music";
     public static final String OTHERS_QUEUE = "Others";
 
+
+
     public static final List<String> staticQueueNames = List.of(ALL_DOWNLOADS_QUEUE, COMPRESSED_QUEUE,
             MUSIC_QUEUE, VIDEOS_QUEUE, PROGRAMS_QUEUE, DOCS_QUEUE, OTHERS_QUEUE);
     public static final List<String> allSideTreeStaticNames = new ArrayList<>(staticQueueNames);
@@ -40,6 +42,6 @@ public class Defaults {
         extensions.put(DOCS_QUEUE, documentEx);
         extensions.put(MUSIC_QUEUE, musicEx);
         extensions.put(OTHERS_QUEUE, new ArrayList<>());
-        allSideTreeStaticNames.addAll(List.of("All", "Categories", "Finished", "Unfinished", "Downloading"));
+        allSideTreeStaticNames.addAll(List.of("All", "Categories", "Finished", "Unfinished", "Downloading", "Queues"));
     }
 }

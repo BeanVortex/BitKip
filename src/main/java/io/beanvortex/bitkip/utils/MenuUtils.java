@@ -20,8 +20,7 @@ import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static io.beanvortex.bitkip.config.AppConfigs.*;
-import static io.beanvortex.bitkip.utils.Defaults.ALL_DOWNLOADS_QUEUE;
-import static io.beanvortex.bitkip.utils.Defaults.staticQueueNames;
+import static io.beanvortex.bitkip.utils.Defaults.*;
 import static io.beanvortex.bitkip.utils.QueueUtils.startFastQueue;
 import static io.beanvortex.bitkip.utils.ShortcutUtils.*;
 
@@ -293,7 +292,7 @@ public class MenuUtils {
 
     public static void deleteFromQueue() {
         var notObserved = new ArrayList<>(mainTableUtils.getSelected());
-        var moveFiles = FxUtils.askToMoveFilesForQueues(notObserved, null, downloadPath);
+        var moveFiles = FxUtils.prepareToRemoveFilesFromQueues(notObserved.getFirst(), downloadPath);
         for (var dm : notObserved) {
             mainTableUtils.remove(dm);
             if (dm.getQueues().isEmpty())
@@ -326,7 +325,7 @@ public class MenuUtils {
 
     public static void moveDownloadsToQueue(List<DownloadModel> dms, QueueModel qm) {
         var queuePath = queuesPath + qm.getName() + File.separator;
-        var moveFiles = FxUtils.askToMoveFilesForQueues(dms, qm, queuePath);
+        var moveFiles = FxUtils.prepareToMoveFilesForQueues(dms, qm, queuePath);
         for (int i = 0; i < dms.size(); i++) {
             var dm = dms.get(i);
             if (dm.getQueues().contains(qm)) {
@@ -336,7 +335,7 @@ public class MenuUtils {
                         .showError();
                 return;
             }
-            if (staticQueueNames.stream().noneMatch(s -> currentSelectedQueue.equals(s)))
+            if (allSideTreeStaticNames.stream().noneMatch(s -> currentSelectedQueue.equals(s)))
                 mainTableUtils.remove(dm);
             var startedQueue = new StartedQueue(qm);
             if (startedQueues.contains(startedQueue))
