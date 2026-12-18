@@ -209,7 +209,7 @@ public class SpecialDownloadTask extends DownloadTask {
 
     @Override
     protected void failed() {
-        log.info("Failed download: " + downloadModel);
+        log.info("Failed {}: {}", downloadModel.getName(), getException().getMessage());
         pause(graphicalPause);
         succeeded();
     }

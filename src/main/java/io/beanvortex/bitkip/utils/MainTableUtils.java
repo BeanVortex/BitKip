@@ -184,14 +184,15 @@ public class MainTableUtils {
                 refreshLbl, copyLbl, restartLbl, locationLbl, exportLinkLbl, addToQueueLbl, deleteLbl,
                 deleteWithFileLbl, menuItems, selectedItems);
 
+
         menuItems.get(openLbl).setOnAction(_ -> DownloadOpUtils.openFiles(getSelected()));
         menuItems.get(openFolderLbl).setOnAction(_ -> DownloadOpUtils.openContainingFolder(getSelected().getFirst().getFilePath()));
-        menuItems.get(resumeLbl).setOnAction(_ -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, null));
+        menuItems.get(resumeLbl).setOnAction(_ -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, Defaults.defaultGraphicalPause(getSelected())));
         menuItems.get(pauseLbl).setOnAction(_ -> DownloadOpUtils.pauseDownloads(getSelected()));
         menuItems.get(pauseAllLbl).setOnAction(_ -> DownloadOpUtils.pauseAllDownloads());
         menuItems.get(refreshLbl).setOnAction(_ -> DownloadOpUtils.refreshDownload(getSelected()));
         menuItems.get(copyLbl).setOnAction(_ -> FxUtils.setClipboard(getSelected().getFirst().getUri()));
-        menuItems.get(restartLbl).setOnAction(_ -> DownloadOpUtils.restartDownloads(getSelected(), null));
+        menuItems.get(restartLbl).setOnAction(_ -> DownloadOpUtils.restartDownloads(getSelected(), Defaults.defaultGraphicalPause(getSelected())));
         menuItems.get(detailsLbl).setOnAction(_ -> getSelected().forEach(FxUtils::newDetailsStage));
         menuItems.get(credentialsLbl).setOnAction(_ -> FxUtils.newChangeCredentialsStage(getSelected()));
         menuItems.get(locationLbl).setOnAction(_ -> DownloadOpUtils.changeLocation(getSelected(), (Stage) contentTable.getScene().getWindow()));
@@ -227,12 +228,12 @@ public class MainTableUtils {
         var scene = contentTable.getScene();
         scene.getAccelerators().put(OPEN_KEY, () -> DownloadOpUtils.openFiles(getSelected()));
         scene.getAccelerators().put(OPEN_FOLDER_KEY, () -> DownloadOpUtils.openContainingFolder(getSelected().isEmpty() ? null: getSelected().getFirst()));
-        scene.getAccelerators().put(RESUME_KEY, () -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, null));
+        scene.getAccelerators().put(RESUME_KEY, () -> DownloadOpUtils.resumeDownloads(getSelected(), 0, 0, Defaults.defaultGraphicalPause(getSelected())));
         scene.getAccelerators().put(PAUSE_KEY, () -> DownloadOpUtils.pauseDownloads(getSelected()));
         scene.getAccelerators().put(PAUSE_ALL_KEY, DownloadOpUtils::pauseAllDownloads);
         scene.getAccelerators().put(REFRESH_KEY, () -> DownloadOpUtils.refreshDownload(getSelected()));
         scene.getAccelerators().put(COPY_KEY, () -> FxUtils.setClipboard(getSelected().stream().toList()));
-        scene.getAccelerators().put(RESTART_KEY, () -> DownloadOpUtils.restartDownloads(getSelected(), null));
+        scene.getAccelerators().put(RESTART_KEY, () -> DownloadOpUtils.restartDownloads(getSelected(), Defaults.defaultGraphicalPause(getSelected())));
         scene.getAccelerators().put(DETAILS_KEY, () -> getSelected().forEach(FxUtils::newDetailsStage));
         scene.getAccelerators().put(LOCATION_KEY, () -> DownloadOpUtils.changeLocation(getSelected(), (Stage) scene.getWindow()));
         scene.getAccelerators().put(EXPORT_KEY, () -> DownloadOpUtils.exportLinks(getSelectedUrls()));
@@ -289,13 +290,16 @@ public class MainTableUtils {
         contentTable.setRowFactory(getTableViewTableRowCallback());
     }
 
-    public void updateDownloadSpeedAndRemaining(long speed, DownloadModel dm, Long bytesDownloaded) {
+    public void updateDownloadSpeedAndRemaining(long speed, DownloadModel dm, Long bytesDownloaded, boolean isMerging) {
         var downTask = dm.getDownloadTask();
         if (!downTask.isPaused() && currentDownloadings.contains(dm)) {
             var i = findDownload(dm.getId());
             if (i != null) {
                 i.setSpeed(speed);
-                i.setDownloadStatus(DownloadStatus.Downloading);
+                if (isMerging) {
+                    i.setDownloadStatus(DownloadStatus.Merging);
+                } else
+                    i.setDownloadStatus(DownloadStatus.Downloading);
                 i.setSpeedString(IOUtils.formatBytes(speed));
                 i.setDownloaded(bytesDownloaded);
                 long delta = dm.getSize() - bytesDownloaded;

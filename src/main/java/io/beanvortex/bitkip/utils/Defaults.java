@@ -1,8 +1,14 @@
 package io.beanvortex.bitkip.utils;
 
+import io.beanvortex.bitkip.models.DownloadModel;
+import io.beanvortex.bitkip.models.DownloadStatus;
+import javafx.collections.ObservableList;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+
+import static io.beanvortex.bitkip.config.AppConfigs.mainTableUtils;
 
 public class Defaults {
 
@@ -44,4 +50,18 @@ public class Defaults {
         extensions.put(OTHERS_QUEUE, new ArrayList<>());
         allSideTreeStaticNames.addAll(List.of("All", "Categories", "Finished", "Unfinished", "Downloading", "Queues"));
     }
+    public static Runnable defaultGraphicalPause(DownloadModel dm){
+        return () -> {
+            dm.setDownloadStatus(DownloadStatus.Paused);
+            mainTableUtils.refreshTable();
+        };
+    }
+
+    public static Runnable defaultGraphicalPause(ObservableList<DownloadModel> dms){
+        return () -> {
+            dms.forEach(dm -> dm.setDownloadStatus(DownloadStatus.Paused));
+            mainTableUtils.refreshTable();
+        };
+    }
+
 }

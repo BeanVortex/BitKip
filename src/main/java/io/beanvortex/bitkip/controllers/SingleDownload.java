@@ -219,7 +219,7 @@ public class SingleDownload implements QueueObserver {
                 return;
             }
             DownloadOpUtils.startDownload(dm, IOUtils.getBytesFromString(speedField.getText()), Long.parseLong(bytesField.getText()),
-                    false, false, null);
+                    false, false, Defaults.defaultGraphicalPause(dm));
             DownloadOpUtils.openDetailsStage(dm);
             QueueSubject.getQueueSubject().removeObserver(this);
             stage.close();

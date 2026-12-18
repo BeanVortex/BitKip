@@ -72,7 +72,7 @@ public class DownloadOpUtils {
                 var currentSpeed = (n - o);
                 if (n <= 0)
                     currentSpeed = 0;
-                mainTableUtils.updateDownloadSpeedAndRemaining(currentSpeed, dm, n);
+                mainTableUtils.updateDownloadSpeedAndRemaining(currentSpeed, dm, n, false);
             });
 
         downloadTask.progressProperty().addListener((_, _, n) ->

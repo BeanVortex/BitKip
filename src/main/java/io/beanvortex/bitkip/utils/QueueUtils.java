@@ -93,7 +93,7 @@ public class QueueUtils {
                                     simulDownloads,
                                     dm, speedLimit);
                     } else {
-                        DownloadOpUtils.startDownload(dm, IOUtils.getBytesFromString(speedLimit), 0, true, true, null);
+                        DownloadOpUtils.startDownload(dm, IOUtils.getBytesFromString(speedLimit), 0, true, true, Defaults.defaultGraphicalPause(dm));
                     }
 
                 }
@@ -121,7 +121,7 @@ public class QueueUtils {
                                                               int i, DownloadModel dm, String speedLimit, int sDownloads) {
         if (simulDownloads.get() < sDownloads) {
             DownloadOpUtils.startDownload(dm, IOUtils.getBytesFromString(speedLimit),
-                    0, true, false, null);
+                    0, true, false, Defaults.defaultGraphicalPause(dm));
             simulDownloads.getAndIncrement();
         } else {
             while (true) {
@@ -149,7 +149,8 @@ public class QueueUtils {
     private static void performSimultaneousDownloadDontWaitForPrev(int remainingSimul, AtomicInteger simulDownloads,
                                                                    DownloadModel dm, String speedLimit) {
         if (remainingSimul != 0) {
-            DownloadOpUtils.startDownload(dm, IOUtils.getBytesFromString(speedLimit), 0, true, false, null);
+            DownloadOpUtils.startDownload(dm, IOUtils.getBytesFromString(speedLimit), 0, true,
+                    false, Defaults.defaultGraphicalPause(dm));
             simulDownloads.getAndIncrement();
         }
     }

@@ -3,9 +3,7 @@ package io.beanvortex.bitkip.controllers;
 import io.beanvortex.bitkip.controllers.interfaces.FXMLController;
 import io.beanvortex.bitkip.models.DownloadModel;
 import io.beanvortex.bitkip.repo.DownloadsRepo;
-import io.beanvortex.bitkip.utils.DownloadOpUtils;
-import io.beanvortex.bitkip.utils.DownloadUtils;
-import io.beanvortex.bitkip.utils.Validations;
+import io.beanvortex.bitkip.utils.*;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -82,7 +80,7 @@ public class RefreshController implements FXMLController {
     @FXML
     private void onResume() {
         saveToDB();
-        DownloadOpUtils.resumeDownloads(List.of(dm), 0, 0, null);
+        DownloadOpUtils.resumeDownloads(List.of(dm), 0, 0, Defaults.defaultGraphicalPause(dm));
         stage.close();
     }
 

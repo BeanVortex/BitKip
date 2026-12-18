@@ -5,15 +5,14 @@ import io.beanvortex.bitkip.controllers.BatchDownload;
 import io.beanvortex.bitkip.models.*;
 import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.repo.QueuesRepo;
+import io.beanvortex.bitkip.task.MergeTask;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
-import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
 import javafx.stage.FileChooser;
+import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.controlsfx.control.Notifications;
 
 import java.io.*;
-import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -24,6 +23,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.regex.Pattern;
 
 import static io.beanvortex.bitkip.config.AppConfigs.*;
@@ -84,89 +85,52 @@ public class IOUtils {
         return (long) (mbVal * 1_048_576);
     }
 
-    public static boolean mergeFiles(DownloadModel dm, int chunks, List<Path> filePaths) throws IOException {
-        var currentFileSize = 0L;
-        for (int i = 0; i < chunks; i++)
-            currentFileSize += Files.size(filePaths.get(i));
+    public static boolean mergeFiles(DownloadModel dm, List<Path> filePaths, ExecutorService executor) throws IOException,
+            ExecutionException, InterruptedException {
+        var mergeTask = new MergeTask(dm, filePaths, executor);
 
-        var neededFileSize = currentFileSize + Files.size(filePaths.getLast());
-        checkAvailableSpace(filePaths.getFirst(), neededFileSize);
+        mergeTask.valueProperty().addListener((_, o, n) -> {
+            if (o == null)
+                o = n;
 
-        if (dm.getDownloaded() == 0)
-            dm.setDownloaded(currentFileSize);
-        if (filePaths.stream().allMatch(path -> path.toFile().exists())
-                && currentFileSize == dm.getSize()) {
+            var currentSpeed = n <= 0 ? 0 : (n - o);
+            if (currentSpeed < 0)
+                currentSpeed = 0;
+            var finalSpeed = currentSpeed;
+            Platform.runLater(() -> mainTableUtils.updateDownloadSpeedAndRemaining(finalSpeed, dm, n, true));
 
             var details = openDownloadings.stream()
                     .filter(dc -> dc.getDownloadModel().equals(dm))
                     .findFirst();
-            ProgressBar progressBar;
-            Label speedLbl, downloadedLbl;
             if (details.isPresent()) {
-                progressBar = details.get().getProgressBar();
+                var speedLbl = details.get().getSpeedLbl();
+                var downloadedLbl = details.get().getDownloadedOfLbl();
+                var delta = dm.getSize() - n;
+                var remaining = DurationFormatUtils.formatDuration((delta / finalSpeed) * 1000, "dd:HH:mm:ss");
                 Platform.runLater(() -> {
                     details.get().setPauseButtonDisable(true);
-                    details.get().updateLabels("Status: " + DownloadStatus.Merging.name(), "Remaining: Merging");
+                    details.get().updateLabels("Status: " + DownloadStatus.Merging.name(), "Remaining: " + remaining);
+                    speedLbl.setText(formatBytes(finalSpeed));
+                    downloadedLbl.setText("%s / %s".formatted(
+                            formatBytes(n), formatBytes(dm.getSize())));
                 });
-                speedLbl = details.get().getSpeedLbl();
-                downloadedLbl = details.get().getDownloadedOfLbl();
-            } else {
-                downloadedLbl = null;
-                speedLbl = null;
-                progressBar = null;
             }
 
-            dm.setDownloadStatus(DownloadStatus.Merging);
-            mainTableUtils.refreshTable();
+        });
 
-            var firstFile = filePaths.getFirst().toFile();
-            int bufferSize;
-            if (currentFileSize < 100 * 1024 * 1024)          // <100 MB
-                bufferSize = 64 * 1024;             // 64 KB
-            else if (currentFileSize < 1024 * 1024 * 1024)  // <1 GB
-                bufferSize = 512 * 1024;            // 512 KB
-            else
-                bufferSize = 2 * 1024 * 1024;       // 2 MB
 
-            long lastUpdateTime = System.currentTimeMillis();
-            var buffer = ByteBuffer.allocateDirect(bufferSize);
-            try (var out = new FileOutputStream(firstFile, firstFile.exists());
-                 var outputChannel = out.getChannel()) {
-                for (int i = 1; i < chunks; i++) {
-                    var nextFile = filePaths.get(i).toFile();
-                    try (
-                            var in = new FileInputStream(nextFile);
-                            var inputChannel = in.getChannel()
-                    ) {
-                        while (inputChannel.read(buffer) != -1) {
-                            buffer.flip();
-                            var bytes = outputChannel.write(buffer);
-                            if (details.isPresent()) {
-                                long now = System.currentTimeMillis();
-                                var finalCurrentFileSize = currentFileSize;
-                                var position = outputChannel.position();
-                                if (now - lastUpdateTime >= 3000 || position == finalCurrentFileSize) { // update every 3 seconds
-                                    lastUpdateTime = now;
-                                    Platform.runLater(() -> {
-                                        progressBar.setProgress((double) position / finalCurrentFileSize);
-                                        speedLbl.setText(formatBytes(bytes));
-                                        var downloadOf = "%s / %s"
-                                                .formatted(formatBytes(position), formatBytes(finalCurrentFileSize));
-                                        downloadedLbl.setText(downloadOf);
-                                    });
-                                }
-                            }
-                            buffer.clear();
-                        }
-                    }
-                    if (nextFile.exists())
-                        nextFile.delete();
-                }
+        mergeTask.progressProperty().addListener((_, _, n) -> {
+            dm.setProgress(n.floatValue() * 100);
+            var details = openDownloadings.stream()
+                    .filter(dc -> dc.getDownloadModel().equals(dm))
+                    .findFirst();
+            if (details.isPresent()) {
+                var progressBar = details.get().getProgressBar();
+                Platform.runLater(() -> progressBar.setProgress(n.floatValue()));
             }
-            var pathToMove = filePaths.getFirst().getParent().getParent() + File.separator + dm.getName();
-            return firstFile.renameTo(new File(pathToMove));
-        }
-        return false;
+        });
+        mergeTask.run();
+        return Files.size(Path.of(dm.getFilePath())) == dm.getSize();
     }
 
     public static void deleteDownload(DownloadModel dm) {
@@ -308,7 +272,7 @@ public class IOUtils {
                     .append("proxy_address=").append(proxyAddr).append("\n")
                     .append("proxy_bypass=").append(proxyBypass).append("\n")
                     .append("http_proxy=").append(String.valueOf(isHTTPProxy)).append("\n")
-                    ;
+            ;
             writer.flush();
             writer.close();
 

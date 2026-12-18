@@ -49,6 +49,9 @@ public class ChunksDownloadTask extends DownloadTask {
     private boolean newLimitSet;
     private long lastModified;
     private final Runnable graphicalPause;
+    private final String tmpFolderPath;
+    private final long bytesForEach;
+    private final long fileSize;
 
     public ChunksDownloadTask(DownloadModel downloadModel, long speedLimit, long byteLimit, Runnable graphicalPause) throws DeniedException {
         super(downloadModel);
@@ -56,13 +59,16 @@ public class ChunksDownloadTask extends DownloadTask {
             throw new IllegalArgumentException("To download file in chunks, chunks must not be 0");
         if (byteLimit == 0)
             throw new DeniedException("File did not download due to 0 bytes chosen to download");
-        this.chunks = downloadModel.getChunks();
         this.speedLimit = speedLimit;
         this.byteLimit = byteLimit;
         this.graphicalPause = graphicalPause == null ? () -> {
         } : graphicalPause;
         isByteLimited = true;
         isSpeedLimited = speedLimit != 0;
+        fileSize = downloadModel.getSize();
+        chunks = downloadModel.getChunks();
+        bytesForEach = fileSize / chunks;
+        tmpFolderPath = Paths.get(downloadModel.getFilePath()).getParent() + File.separator + ".temp" + File.separator;
     }
 
 
@@ -71,13 +77,12 @@ public class ChunksDownloadTask extends DownloadTask {
         try {
             url = downloadModel.getUri();
             var file = new File(downloadModel.getFilePath());
-            var fileSize = downloadModel.getSize();
             if (file.exists() && isCompleted(file, mainTableUtils))
                 return 0L;
             var parentFolder = Path.of(file.getPath()).getParent().toFile();
             if (!parentFolder.exists())
                 parentFolder.mkdir();
-            downloadInChunks(fileSize);
+            downloadInChunks();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -85,13 +90,17 @@ public class ChunksDownloadTask extends DownloadTask {
     }
 
 
-    private void downloadInChunks(long fileSize)
+    private void downloadInChunks()
             throws IOException, InterruptedException, ExecutionException {
+        if (isAlreadyDownloaded()) {
+            paused = false;
+            return;
+        }
         var con = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
         lastModified = con.getLastModified();
         con.disconnect();
-        calculateSpeedAndProgress(fileSize);
-        var futures = prepareParts(fileSize);
+        calculateSpeedAndProgress();
+        var futures = prepareParts();
         if (!futures.isEmpty()) {
             isCalculating = true;
             log.info("Downloading : {}", downloadModel);
@@ -100,20 +109,29 @@ public class ChunksDownloadTask extends DownloadTask {
         }
     }
 
-    private List<Future<?>> prepareParts(long fileSize) throws IOException {
+    private boolean isAlreadyDownloaded() throws IOException {
+        var filesSizeOnDisk = 0L;
+        for (int i = 0; i < chunks; i++) {
+            var filePath = tmpFolderPath + downloadModel.getName() + "#" + i;
+            filePaths.add(Paths.get(filePath));
+            if (Files.exists(filePaths.get(i)))
+                filesSizeOnDisk += Files.size(filePaths.get(i));
+        }
+        if (Files.exists(Path.of(downloadModel.getFilePath() + ".merging")))
+            return true;
+        return filesSizeOnDisk == downloadModel.getSize();
+    }
+
+    private List<Future<?>> prepareParts() throws IOException {
         var futures = new ArrayList<Future<?>>();
-        var bytesForEach = fileSize / chunks;
         var to = bytesForEach;
         var from = 0L;
         var fromContinue = 0L;
-        var tempFolderPath = Paths.get(downloadModel.getFilePath()).getParent() + File.separator + ".temp" + File.separator;
-        if (!Files.exists(Path.of(tempFolderPath)))
-            new File(tempFolderPath).mkdir();
+        if (!Files.exists(Path.of(tmpFolderPath)))
+            new File(tmpFolderPath).mkdir();
         var lastPartSize = fileSize - ((chunks - 1) * bytesForEach);
         for (int i = 0; i < chunks; i++, from = to, to += bytesForEach) {
-            var filePath = tempFolderPath + downloadModel.getName() + "#" + i;
-            filePaths.add(Paths.get(filePath));
-            var partFile = new File(filePath);
+            var partFile = filePaths.get(i).toFile();
             var existingFileSize = 0L;
             if (!partFile.exists())
                 partFile.createNewFile();
@@ -252,7 +270,7 @@ public class ChunksDownloadTask extends DownloadTask {
     }
 
 
-    private void calculateSpeedAndProgress(long fileSize) {
+    private void calculateSpeedAndProgress() {
         Runnable runnable = () -> {
             Thread.currentThread().setName("calculator: " + Thread.currentThread().getName());
             try {
@@ -291,7 +309,7 @@ public class ChunksDownloadTask extends DownloadTask {
 
     @Override
     protected void failed() {
-        log.info("Failed download: " + downloadModel);
+        log.info("Failed {}: {}", downloadModel.getName(), getException().getMessage());
         pause(graphicalPause);
     }
 
@@ -315,7 +333,7 @@ public class ChunksDownloadTask extends DownloadTask {
                 var download = dmOpt.get();
                 if (!newLimitSet)
                     download.setDownloadStatus(DownloadStatus.Paused);
-                if (IOUtils.mergeFiles(download, chunks, filePaths)) {
+                if (IOUtils.mergeFiles(download, filePaths, executor)) {
                     log.info("File successfully downloaded: {}", download);
                     download.setCompleteDate(LocalDateTime.now());
                     download.setDownloadStatus(DownloadStatus.Completed);
@@ -332,32 +350,37 @@ public class ChunksDownloadTask extends DownloadTask {
                                     });
                     if (download.isOpenAfterComplete())
                         FileOpener.open(new File(download.getFilePath()));
-                    if (lastModified == 0) {
-                        var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
-                        lastModified = con2.getLastModified();
-                        con2.disconnect();
-                        if (lastModified == 0)
-                            lastModified = System.currentTimeMillis();
-                    }
-                    var fileTime = FileTime.fromMillis(lastModified);
-                    Files.setLastModifiedTime(Path.of(download.getFilePath()), fileTime);
                 } else if (!newLimitSet)
                     openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(download))
                             .forEach(DetailsController::onPause);
 
             }
-        } catch (IOException e) {
+        } catch (IOException | ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         } finally {
             DownloadsRepo.updateDownloadProgress(downloadModel);
             DownloadsRepo.updateDownloadLastTryDate(downloadModel);
             currentDownloadings.remove(downloadModel);
             mainTableUtils.refreshTable();
+            if (lastModified == 0) {
+                var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
+                lastModified = con2.getLastModified();
+                con2.disconnect();
+                if (lastModified == 0)
+                    lastModified = System.currentTimeMillis();
+            }
+            var fileTime = FileTime.fromMillis(lastModified);
+            try {
+                Files.setLastModifiedTime(Path.of(downloadModel.getFilePath()), fileTime);
+            } catch (IOException ignore) {
+            }
             if (executor != null && !blocking)
                 executor.shutdownNow();
             System.gc();
-            if (!newLimitSet) whenDone();
-            else newLimitSet = false;
+            if (!newLimitSet)
+                whenDone();
+            else
+                newLimitSet = false;
         }
     }
 
@@ -384,7 +407,6 @@ public class ChunksDownloadTask extends DownloadTask {
             failed();
             throw new RuntimeException(e);
         }
-        succeeded();
     }
 
     public void setSpeedLimit(long speedLimit) {

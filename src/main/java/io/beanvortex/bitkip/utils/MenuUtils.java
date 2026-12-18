@@ -130,13 +130,13 @@ public class MenuUtils {
 
         menuItems.get(openLbl).setOnAction(_ -> DownloadOpUtils.openFiles(mainTableUtils.getSelected()));
         menuItems.get(openFolderLbl).setOnAction(_ -> DownloadOpUtils.openContainingFolder(mainTableUtils.getSelected().getFirst().getFilePath()));
-        menuItems.get(resumeLbl).setOnAction(_ -> DownloadOpUtils.resumeDownloads(mainTableUtils.getSelected(), 0, 0, null));
+        menuItems.get(resumeLbl).setOnAction(_ -> DownloadOpUtils.resumeDownloads(mainTableUtils.getSelected(), 0, 0, Defaults.defaultGraphicalPause(mainTableUtils.getSelected())));
         menuItems.get(pauseLbl).setOnAction(_ -> DownloadOpUtils.pauseDownloads(mainTableUtils.getSelected()));
         menuItems.get(pauseAllLbl).setOnAction(_ -> DownloadOpUtils.pauseAllDownloads());
         menuItems.get(exportLinkLbl).setOnAction(_ -> DownloadOpUtils.exportLinks(mainTableUtils.getSelectedUrls()));
         menuItems.get(refreshLbl).setOnAction(_ -> DownloadOpUtils.refreshDownload(mainTableUtils.getSelected()));
         menuItems.get(copyLbl).setOnAction(_ -> FxUtils.setClipboard(mainTableUtils.getSelected().getFirst().getUri()));
-        menuItems.get(restartLbl).setOnAction(_ -> DownloadOpUtils.restartDownloads(mainTableUtils.getSelected(), null));
+        menuItems.get(restartLbl).setOnAction(_ -> DownloadOpUtils.restartDownloads(mainTableUtils.getSelected(), defaultGraphicalPause(mainTableUtils.getSelected())));
         menuItems.get(locationLbl).setOnAction(_ -> DownloadOpUtils.changeLocation(mainTableUtils.getSelected(),  (Stage) c.getScene().getWindow()));
         menuItems.get(deleteLbl).setOnAction(_ -> DownloadOpUtils.deleteDownloads(mainTableUtils.getSelected(), false));
         menuItems.get(deleteWithFileLbl).setOnAction(_ -> DownloadOpUtils.deleteDownloads(mainTableUtils.getSelected(), true));
