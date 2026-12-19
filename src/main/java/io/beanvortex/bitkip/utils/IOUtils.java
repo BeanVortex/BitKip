@@ -5,11 +5,9 @@ import io.beanvortex.bitkip.controllers.BatchDownload;
 import io.beanvortex.bitkip.models.*;
 import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.repo.QueuesRepo;
-import io.beanvortex.bitkip.task.MergeTask;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.stage.FileChooser;
-import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.controlsfx.control.Notifications;
 
 import java.io.*;
@@ -23,8 +21,6 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
 import java.util.regex.Pattern;
 
 import static io.beanvortex.bitkip.config.AppConfigs.*;
@@ -83,54 +79,6 @@ public class IOUtils {
             return 0;
         var mbVal = Double.parseDouble(mb);
         return (long) (mbVal * 1_048_576);
-    }
-
-    public static boolean mergeFiles(DownloadModel dm, List<Path> filePaths, ExecutorService executor) throws IOException,
-            ExecutionException, InterruptedException {
-        var mergeTask = new MergeTask(dm, filePaths, executor);
-
-        mergeTask.valueProperty().addListener((_, o, n) -> {
-            if (o == null)
-                o = n;
-
-            var currentSpeed = n <= 0 ? 0 : (n - o);
-            if (currentSpeed < 0)
-                currentSpeed = 0;
-            var finalSpeed = currentSpeed;
-            Platform.runLater(() -> mainTableUtils.updateDownloadSpeedAndRemaining(finalSpeed, dm, n, true));
-
-            var details = openDownloadings.stream()
-                    .filter(dc -> dc.getDownloadModel().equals(dm))
-                    .findFirst();
-            if (details.isPresent()) {
-                var speedLbl = details.get().getSpeedLbl();
-                var downloadedLbl = details.get().getDownloadedOfLbl();
-                var delta = dm.getSize() - n;
-                var remaining = DurationFormatUtils.formatDuration((delta / finalSpeed) * 1000, "dd:HH:mm:ss");
-                Platform.runLater(() -> {
-                    details.get().setPauseButtonDisable(true);
-                    details.get().updateLabels("Status: " + DownloadStatus.Merging.name(), "Remaining: " + remaining);
-                    speedLbl.setText(formatBytes(finalSpeed));
-                    downloadedLbl.setText("%s / %s".formatted(
-                            formatBytes(n), formatBytes(dm.getSize())));
-                });
-            }
-
-        });
-
-
-        mergeTask.progressProperty().addListener((_, _, n) -> {
-            dm.setProgress(n.floatValue() * 100);
-            var details = openDownloadings.stream()
-                    .filter(dc -> dc.getDownloadModel().equals(dm))
-                    .findFirst();
-            if (details.isPresent()) {
-                var progressBar = details.get().getProgressBar();
-                Platform.runLater(() -> progressBar.setProgress(n.floatValue()));
-            }
-        });
-        mergeTask.run();
-        return Files.size(Path.of(dm.getFilePath())) == dm.getSize();
     }
 
     public static void deleteDownload(DownloadModel dm) {
@@ -516,6 +464,16 @@ public class IOUtils {
             return str.toString();
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    public static void backupDb() {
+        var db = Path.of(AppConfigs.dataPath + "bitkip.db");
+        var backup = Path.of(AppConfigs.dataPath + "bitkip.db.bak");
+        try {
+            Files.copy(db, backup, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new RuntimeException("Cannot back up " + db + " to " + backup, e);
         }
     }
 }

@@ -371,7 +371,7 @@ public class QueueSetting implements FXMLController, QueueObserver {
 
             queue.setSpeed(speedField.getText());
             queue.setSimultaneouslyDownload(simulDownloadSpinner.getValue());
-            if (queue.hasFolder() != hasFolderCheck.isSelected() && startedQueues.contains(new StartedQueue(queue))) {
+            if (queue.hasFolder() != hasFolderCheck.isSelected() && activeStartedQueues.contains(new StartedQueue(queue))) {
                 onReset();
                 throw new IllegalArgumentException("This Queue is currently running, stop it and try again");
             }

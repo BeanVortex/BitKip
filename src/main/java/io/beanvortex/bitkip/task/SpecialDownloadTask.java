@@ -154,7 +154,7 @@ public class SpecialDownloadTask extends DownloadTask {
         try {
             if (fileChannel != null)
                 fileChannel.close();
-            var dmOpt = currentDownloadings.stream()
+            var dmOpt = activeDownloads.stream()
                     .filter(c -> c.equals(downloadModel))
                     .findFirst();
             if (dmOpt.isPresent()) {
@@ -170,7 +170,7 @@ public class SpecialDownloadTask extends DownloadTask {
                     download.setDownloaded(downloadModel.getSize());
                     updateProgress(1, 1);
                     DownloadsRepo.updateDownloadCompleteDate(download);
-                    openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(download))
+                    activeDetails.stream().filter(dc -> dc.getDownloadModel().equals(download))
                             .findFirst().ifPresentOrElse(dc -> dc.onComplete(download),
                                     () -> {
                                         if (download.isShowCompleteDialog())
@@ -187,7 +187,7 @@ public class SpecialDownloadTask extends DownloadTask {
                     }
                     var fileTime = FileTime.fromMillis(lastModified);
                     Files.setLastModifiedTime(Path.of(download.getFilePath()), fileTime);
-                } else openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(download))
+                } else activeDetails.stream().filter(dc -> dc.getDownloadModel().equals(download))
                         .forEach(DetailsController::onPause);
 
 
@@ -198,7 +198,7 @@ public class SpecialDownloadTask extends DownloadTask {
         } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
-            currentDownloadings.remove(downloadModel);
+            activeDownloads.remove(downloadModel);
             mainTableUtils.refreshTable();
             if (executor != null && !blocking)
                 executor.shutdownNow();
@@ -220,7 +220,7 @@ public class SpecialDownloadTask extends DownloadTask {
             return;
         paused = true;
         graphicalPause.run();
-        currentDownloadings.remove(downloadModel);
+        activeDownloads.remove(downloadModel);
         log.info("Paused download: {}", downloadModel);
         succeeded();
     }

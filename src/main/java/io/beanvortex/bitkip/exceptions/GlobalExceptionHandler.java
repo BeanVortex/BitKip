@@ -25,7 +25,7 @@ public class GlobalExceptionHandler {
      */
     public static void logException(String message, Throwable throwable) {
         if (throwable == null) {
-            log.error(message);
+            log.error("null throwable wth message: {}", message);
             return;
         }
 

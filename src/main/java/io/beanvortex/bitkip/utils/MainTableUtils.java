@@ -292,7 +292,7 @@ public class MainTableUtils {
 
     public void updateDownloadSpeedAndRemaining(long speed, DownloadModel dm, Long bytesDownloaded, boolean isMerging) {
         var downTask = dm.getDownloadTask();
-        if (!downTask.isPaused() && currentDownloadings.contains(dm)) {
+        if (!downTask.isPaused() && activeDownloads.contains(dm)) {
             var i = findDownload(dm.getId());
             if (i != null) {
                 i.setSpeed(speed);
@@ -318,8 +318,8 @@ public class MainTableUtils {
 
     public void updateDownloadProgress(float progress, DownloadModel dm) {
         var downTask = dm.getDownloadTask();
-        if (!downTask.isPaused() && currentDownloadings.contains(dm)) {
-            var i2 = currentDownloadings.get(currentDownloadings.indexOf(dm));
+        if (!downTask.isPaused() && activeDownloads.contains(dm)) {
+            var i2 = activeDownloads.get(activeDownloads.indexOf(dm));
             i2.setProgress(progress);
             var i = findDownload(dm.getId());
             if (i != null) {
@@ -334,7 +334,7 @@ public class MainTableUtils {
 
     public void updateDownloadedNoSize(long bytes, DownloadModel dm) {
         var downTask = dm.getDownloadTask();
-        if (!downTask.isPaused() && currentDownloadings.contains(dm)) {
+        if (!downTask.isPaused() && activeDownloads.contains(dm)) {
             var i = findDownload(dm.getId());
             if (i != null) {
                 i.setSpeed(0);

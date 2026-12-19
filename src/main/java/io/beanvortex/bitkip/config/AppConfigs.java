@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public class AppConfigs {
@@ -119,12 +120,12 @@ public class AppConfigs {
     }
 
 
-    public static final List<DownloadModel> currentDownloadings = new ArrayList<>();
-    public static final List<StartedQueue> startedQueues = new ArrayList<>();
-    public static final List<DetailsController> openDownloadings = new ArrayList<>();
+    public static final List<DownloadModel> activeDownloads = new ArrayList<>();
+    public static final List<StartedQueue> activeStartedQueues = new ArrayList<>();
+    public static final List<DetailsController> activeDetails = new ArrayList<>();
     // integer represents scheduleModelId
     public static final Map<Integer, ScheduleModel> currentSchedules = new HashMap<>();
-
+    public static final Set<DownloadModel> activeMerges = ConcurrentHashMap.newKeySet();
 
     public static MainTableUtils mainTableUtils;
     public static QueueModel selectedQueue;

@@ -152,7 +152,7 @@ public class MenuUtils {
     }
 
     private static void disableEnableStartStopQueue(Menu startQueueMenu, Menu stopQueueMenu) {
-        var startedQueueNames = startedQueues.stream()
+        var startedQueueNames = activeStartedQueues.stream()
                 .map(StartedQueue::queue)
                 .map(QueueModel::getName)
                 .toList();
@@ -179,7 +179,7 @@ public class MenuUtils {
         menuItems.get(openFolderLbl).setDisable(selectedItems.size() != 1);
         menuItems.get(resumeLbl).setDisable(selectedItems.isEmpty() || selectedItems.stream().anyMatch(dm -> !dm.isResumable()));
         menuItems.get(pauseLbl).setDisable(selectedItems.isEmpty());
-        menuItems.get(pauseAllLbl).setDisable(currentDownloadings.isEmpty());
+        menuItems.get(pauseAllLbl).setDisable(activeDownloads.isEmpty());
         menuItems.get(restartLbl).setDisable(selectedItems.isEmpty());
         menuItems.get(locationLbl).setDisable(selectedItems.isEmpty());
         menuItems.get(exportLinkLbl).setDisable(selectedItems.isEmpty());
@@ -198,7 +198,8 @@ public class MenuUtils {
                 .ifPresentOrElse(_ -> menuItems.get(deleteFromQueueLbl).setDisable(true),
                         () -> menuItems.get(deleteFromQueueLbl).setDisable(selectedItems.isEmpty()));
 
-        selectedItems.stream().filter(dm -> dm.getDownloadStatus() == DownloadStatus.Paused)
+        selectedItems.stream().filter(dm ->
+                        dm.getDownloadStatus() == DownloadStatus.Paused || dm.getDownloadStatus() == DownloadStatus.Wait_Merge)
                 .findFirst().ifPresent(_ -> {
                     menuItems.get(pauseLbl).setDisable(true);
                     menuItems.get(openLbl).setDisable(true);
@@ -303,8 +304,8 @@ public class MenuUtils {
                     .findFirst()
                     .ifPresent(qm -> {
                         var startedQueue = new StartedQueue(qm);
-                        if (startedQueues.contains(startedQueue))
-                            startedQueues.get(startedQueues.indexOf(startedQueue)).queue().getDownloads().remove(dm);
+                        if (activeStartedQueues.contains(startedQueue))
+                            activeStartedQueues.get(activeStartedQueues.indexOf(startedQueue)).queue().getDownloads().remove(dm);
                         DownloadsRepo.deleteDownloadQueue(dm.getId(), qm.getId());
                     });
             if (moveFiles) {
@@ -338,8 +339,8 @@ public class MenuUtils {
             if (allSideTreeStaticNames.stream().noneMatch(s -> currentSelectedQueue.equals(s)))
                 mainTableUtils.remove(dm);
             var startedQueue = new StartedQueue(qm);
-            if (startedQueues.contains(startedQueue))
-                startedQueues.get(startedQueues.indexOf(startedQueue)).queue().getDownloads().add(dm);
+            if (activeStartedQueues.contains(startedQueue))
+                activeStartedQueues.get(activeStartedQueues.indexOf(startedQueue)).queue().getDownloads().add(dm);
             if (moveFiles) {
                 var newFilePath = FileType.determineFileType(dm.getName()).getPath() + dm.getName();
                 if (qm.hasFolder())

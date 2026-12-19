@@ -1,6 +1,7 @@
 package io.beanvortex.bitkip.repo;
 
 import io.beanvortex.bitkip.models.DownloadModel;
+import io.beanvortex.bitkip.models.DownloadStatus;
 import io.beanvortex.bitkip.models.QueueModel;
 import io.beanvortex.bitkip.utils.Defaults;
 import javafx.collections.ObservableList;
@@ -34,7 +35,8 @@ public class DownloadsRepo {
             COL_RESUMABLE = "resumable",
             COL_TURNOFF_MODE = "turnoff_mode",
             COL_PATH = "path",
-            COL_CREDENTIAL = "credential";
+            COL_CREDENTIAL = "credential",
+            COL_STATUS = "status";
 
     public static void createTable() {
         var sql = "CREATE TABLE IF NOT EXISTS " + DOWNLOADS_TABLE_NAME + "("
@@ -43,45 +45,22 @@ public class DownloadsRepo {
                 + COL_PROGRESS + " REAL,"
                 + COL_SIZE + " INTEGER,"
                 + COL_DOWNLOADED + " INTEGER,"
-                + COL_OPEN_AFTER_COMPLETE + " INTEGER,"
-                + COL_SHOW_COMPLETE_DIALOG + " INTEGER,"
-                + COL_RESUMABLE + " INTEGER,"
-                + COL_TURNOFF_MODE + " VARCHAR,"
+                + COL_OPEN_AFTER_COMPLETE + " INTEGER  DEFAULT 0,"
+                + COL_SHOW_COMPLETE_DIALOG + " INTEGER DEFAULT 0,"
+                + COL_RESUMABLE + " INTEGER DEFAULT 1,"
+                + COL_TURNOFF_MODE + " VARCHAR DEFAULT 'NOTHING',"
                 + COL_URL + " VARCHAR,"
                 + COL_PATH + " VARCHAR,"
                 + COL_CHUNKS + " INTEGER,"
                 + COL_ADD_DATE + " VARCHAR,"
-                + COL_ADD_TO_QUEUE_DATE + " VARCHAR,"
+                + COL_ADD_TO_QUEUE_DATE + " VARCHAR DEFAULT '%s',".formatted(LocalDateTime.now().toString())
                 + COL_LAST_TRY_DATE + " VARCHAR,"
-                + COL_COMPLETE_DATE + " VARCHAR"
-                + COL_CREDENTIAL + " VARCHAR"
+                + COL_COMPLETE_DATE + " VARCHAR,"
+                + COL_CREDENTIAL + " VARCHAR,"
+                + COL_STATUS + " VARCHAR DEFAULT 'Paused'"
                 + ");";
         DatabaseHelper.runSQL(sql, false);
-        alters();
-
     }
-
-
-    private static void alters() {
-        var addAlters = """
-                ALTER TABLE %s ADD COLUMN %s VARCHAR DEFAULT "";
-                ALTER TABLE %s ADD COLUMN %s VARCHAR DEFAULT "NOTHING";
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT 1;
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT 0;
-                ALTER TABLE %s ADD COLUMN %s VARCHAR DEFAULT "%s";
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT 1;
-                """
-                .formatted(
-                        DOWNLOADS_TABLE_NAME, COL_CREDENTIAL,
-                        DOWNLOADS_TABLE_NAME, COL_TURNOFF_MODE,
-                        DOWNLOADS_TABLE_NAME, COL_SHOW_COMPLETE_DIALOG,
-                        DOWNLOADS_TABLE_NAME, COL_OPEN_AFTER_COMPLETE,
-                        DOWNLOADS_TABLE_NAME, COL_ADD_TO_QUEUE_DATE, LocalDateTime.now().toString(),
-                        DOWNLOADS_TABLE_NAME, COL_RESUMABLE
-                );
-        DatabaseHelper.runSQL(addAlters, true);
-    }
-
 
     public static void insertDownload(DownloadModel dm) {
         String lastTryDate = "NULL";
@@ -288,9 +267,10 @@ public class DownloadsRepo {
 
     public static void updateDownloadCompleteDate(DownloadModel dm) {
         var sql = """
-                UPDATE %s SET %s = "%s" WHERE %s = %d;
+                UPDATE %s SET %s = "%s", %s = "%s" WHERE %s = %d;
                 """
                 .formatted(DOWNLOADS_TABLE_NAME,
+                        COL_STATUS, dm.getDownloadStatus(),
                         COL_COMPLETE_DATE, dm.getCompleteDate(),
                         COL_ID, dm.getId());
         DatabaseHelper.runSQL(sql, false);
@@ -333,15 +313,19 @@ public class DownloadsRepo {
         var completeDate = "NULL";
         if (dm.getCompleteDate() != null)
             completeDate = "\"" + dm.getCompleteDate() + "\"";
+        var downloadStatus = dm.getDownloadStatus();
+        if (downloadStatus == null || downloadStatus == DownloadStatus.Downloading)
+            downloadStatus = DownloadStatus.Paused;
         var sql = """
                 UPDATE %s SET %s = %f, %s = %d, %s = %s,
-                    %s = %s WHERE %s = %d
+                    %s = %s, %s = '%s' WHERE %s = %d
                 """
                 .formatted(DOWNLOADS_TABLE_NAME,
                         COL_PROGRESS, dm.getProgress(),
                         COL_DOWNLOADED, dm.getDownloaded(),
                         COL_COMPLETE_DATE, completeDate,
                         COL_LAST_TRY_DATE, lastTryDate,
+                        COL_STATUS, downloadStatus,
                         COL_ID, dm.getId());
         DatabaseHelper.runSQL(sql, false);
     }
@@ -455,5 +439,13 @@ public class DownloadsRepo {
             throw new RuntimeException(e);
         }
         return 0;
+    }
+
+    public static List<DownloadModel> findIfMerging() {
+        var sql = """
+                SELECT * FROM %s d WHERE d.%s = '%s';
+                """
+                .formatted(DOWNLOADS_TABLE_NAME, COL_STATUS, DownloadStatus.Merging.name());
+        return fetchDownloads(sql, false);
     }
 }

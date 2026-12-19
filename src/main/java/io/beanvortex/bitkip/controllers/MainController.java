@@ -145,9 +145,8 @@ public class MainController implements FXMLController, QueueObserver {
     private static List<DownloadModel> normalizeDownloadsList(List<DownloadModel> dms) {
         return dms.stream()
                 .peek(dm -> {
-                    dm.setDownloadStatus(DownloadStatus.Paused);
-                    if (dm.getProgress() == 100)
-                        dm.setDownloadStatus(DownloadStatus.Completed);
+                    if (dm.getDownloadStatus() == DownloadStatus.Merging)
+                        dm.setDownloadStatus(DownloadStatus.Wait_Merge);
                 })
                 .toList();
     }

@@ -167,7 +167,7 @@ public class SideUtils {
             if (event.getButton().equals(MouseButton.PRIMARY)) {
                 // updates status of current downloading before changing queue
                 if (itemName.equals("Queues")) return;
-                currentDownloadings.forEach(DownloadsRepo::updateTableStatus);
+                activeDownloads.forEach(DownloadsRepo::updateTableStatus);
                 Predicate<DownloadModel> condition = null;
                 String queueToFetch = itemName;
                 switch (itemName) {
@@ -177,7 +177,7 @@ public class SideUtils {
                         queueToFetch = ALL_DOWNLOADS_QUEUE;
                     }
                     case "Downloading" -> {
-                        mainTableUtils.setDownloads(currentDownloadings, addDateSort);
+                        mainTableUtils.setDownloads(activeDownloads, addDateSort);
                         return;
                     }
                     case "Unfinished" -> {
@@ -263,8 +263,8 @@ public class SideUtils {
         var qm = QueuesRepo.findByName(itemName, false);
         var startedQueue = new StartedQueue(qm, menuItems.get(startQueueLbl), menuItems.get(stopQueueLbl));
 
-        menuItems.get(startQueueLbl).setDisable(startedQueues.contains(startedQueue));
-        menuItems.get(stopQueueLbl).setDisable(!startedQueues.contains(startedQueue));
+        menuItems.get(startQueueLbl).setDisable(activeStartedQueues.contains(startedQueue));
+        menuItems.get(stopQueueLbl).setDisable(!activeStartedQueues.contains(startedQueue));
         menuItems.get(openFolderLbl).setDisable(qm.getName().equals(ALL_DOWNLOADS_QUEUE) || !qm.hasFolder());
         menuItems.get(startQueueLbl).setOnAction(_ -> QueueUtils.startQueue(startedQueue, true));
         menuItems.get(stopQueueLbl).setOnAction(_ -> QueueUtils.stopQueue(startedQueue));
@@ -296,8 +296,8 @@ public class SideUtils {
                     if (dm.getProgress() == 100)
                         dm.setDownloadStatus(DownloadStatus.Completed);
                     // this will make downloads in currentDownloadings, observed by table
-                    if (currentDownloadings.contains(dm))
-                        return currentDownloadings.get(currentDownloadings.indexOf(dm));
+                    if (activeDownloads.contains(dm))
+                        return activeDownloads.get(activeDownloads.indexOf(dm));
                     return dm;
                 }).toList();
     }

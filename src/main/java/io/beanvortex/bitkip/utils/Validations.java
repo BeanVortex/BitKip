@@ -171,7 +171,7 @@ public class Validations {
             observedDownload.setSize(fileSize);
             observedDownload.setResumable(canResume);
             observedDownload.setChunks(dm.getChunks());
-            AppConfigs.openDownloadings.stream()
+            AppConfigs.activeDetails.stream()
                     .filter(dc -> dc.getDownloadModel().equals(dm))
                     .forEach(dc -> dc.setDownloadModel(dm));
             String[] cols = {DownloadsRepo.COL_SIZE, DownloadsRepo.COL_RESUMABLE, DownloadsRepo.COL_CHUNKS};

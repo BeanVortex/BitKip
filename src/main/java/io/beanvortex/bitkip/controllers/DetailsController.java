@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.ResourceBundle;
 
 import static io.beanvortex.bitkip.config.AppConfigs.mainTableUtils;
+import static io.beanvortex.bitkip.models.DownloadStatus.Paused;
 
 public class DetailsController implements FXMLController {
 
@@ -118,6 +119,10 @@ public class DetailsController implements FXMLController {
     }
 
     private void initDownloadData() {
+        var remaining = "Paused";
+        if (dm.getDownloadStatus() == DownloadStatus.Wait_Merge)
+            remaining = "Waiting the process to merge";
+        remainingLbl.setText("Remaining: " + remaining);
         Validations.validateInputChecks(null, bytesField, speedField, dm);
         var byteLimit = String.valueOf(dm.getByteLimit());
         if (byteLimit.equals("0"))
@@ -182,7 +187,7 @@ public class DetailsController implements FXMLController {
     }
 
     private DownloadTask getDownloadTask() {
-        return AppConfigs.currentDownloadings.stream()
+        return AppConfigs.activeDownloads.stream()
                 .filter(dm -> dm.equals(this.dm))
                 .findFirst()
                 .map(DownloadModel::getDownloadTask).orElse(null);
@@ -248,7 +253,6 @@ public class DetailsController implements FXMLController {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        remainingLbl.setText("Remaining: Paused");
         isPaused.addListener((_, _, newValue) -> {
             if (!Platform.isFxApplicationThread())
                 Platform.runLater(() -> updatePause(newValue));
@@ -289,7 +293,7 @@ public class DetailsController implements FXMLController {
             downloadProgress.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
         } else
             statusLbl.setText("Status: " + (paused
-                    ? DownloadStatus.Paused
+                    ? Paused
                     : (dm.getDownloadStatus().equals(DownloadStatus.Trying) ? DownloadStatus.Trying : DownloadStatus.Downloading)));
         var downloadOf = "%s / %s"
                 .formatted(IOUtils.formatBytes(dm.getDownloaded()),
@@ -312,7 +316,7 @@ public class DetailsController implements FXMLController {
         }
         Runnable graphicalPause = () -> {
             isPaused.set(true);
-            dm.setDownloadStatus(DownloadStatus.Paused);
+            dm.setDownloadStatus(Paused);
             mainTableUtils.refreshTable();
         };
         if (isPaused.get()) {
@@ -398,7 +402,7 @@ public class DetailsController implements FXMLController {
     }
 
     public void closeStage() {
-        AppConfigs.openDownloadings.remove(this);
+        AppConfigs.activeDetails.remove(this);
         linkPopover.hide();
         stage.close();
     }

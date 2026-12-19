@@ -318,7 +318,13 @@ public class ChunksDownloadTask extends DownloadTask {
         // !blocking skips merging in queue and downloads the next file
         if (!Platform.isFxApplicationThread() && !blocking)
             runFinalization();
-        else executor.submit(this::runFinalization);
+        else {
+            // merge one at a time
+            if (blocking && downloadModel.getDownloadStatus() == DownloadStatus.Wait_Merge)
+                runFinalization();
+            else
+                executor.submit(this::runFinalization);
+        }
     }
 
     private void runFinalization() {
@@ -326,14 +332,14 @@ public class ChunksDownloadTask extends DownloadTask {
             for (var channel : new ArrayList<>(fileChannels))
                 if (channel != null)
                     channel.close();
-            var dmOpt = currentDownloadings.stream()
+            var dmOpt = activeDownloads.stream()
                     .filter(c -> c.equals(downloadModel))
                     .findFirst();
             if (dmOpt.isPresent() && !isPaused()) {
                 var download = dmOpt.get();
                 if (!newLimitSet)
                     download.setDownloadStatus(DownloadStatus.Paused);
-                if (IOUtils.mergeFiles(download, filePaths, executor)) {
+                if (DownloadOpUtils.mergeFiles(download, filePaths, executor)) {
                     log.info("File successfully downloaded: {}", download);
                     download.setCompleteDate(LocalDateTime.now());
                     download.setDownloadStatus(DownloadStatus.Completed);
@@ -342,7 +348,7 @@ public class ChunksDownloadTask extends DownloadTask {
                     mainTableUtils.refreshTable();
                     DownloadsRepo.updateDownloadCompleteDate(download);
                     updateProgress(1, 1);
-                    openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(download))
+                    activeDetails.stream().filter(dc -> dc.getDownloadModel().equals(download))
                             .findFirst().ifPresentOrElse(dc -> dc.onComplete(download),
                                     () -> {
                                         if (download.isShowCompleteDialog())
@@ -351,16 +357,16 @@ public class ChunksDownloadTask extends DownloadTask {
                     if (download.isOpenAfterComplete())
                         FileOpener.open(new File(download.getFilePath()));
                 } else if (!newLimitSet)
-                    openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(download))
+                    activeDetails.stream().filter(dc -> dc.getDownloadModel().equals(download))
                             .forEach(DetailsController::onPause);
 
             }
-        } catch (IOException | ExecutionException | InterruptedException e) {
+        } catch (IOException e) {
             throw new RuntimeException(e);
         } finally {
             DownloadsRepo.updateDownloadProgress(downloadModel);
             DownloadsRepo.updateDownloadLastTryDate(downloadModel);
-            currentDownloadings.remove(downloadModel);
+            activeDownloads.remove(downloadModel);
             mainTableUtils.refreshTable();
             if (lastModified == 0) {
                 var con2 = DownloadUtils.connect(url, downloadModel.getCredentials(), true);
@@ -407,6 +413,7 @@ public class ChunksDownloadTask extends DownloadTask {
             failed();
             throw new RuntimeException(e);
         }
+        succeeded();
     }
 
     public void setSpeedLimit(long speedLimit) {

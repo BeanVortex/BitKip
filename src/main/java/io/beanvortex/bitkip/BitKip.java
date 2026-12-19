@@ -5,9 +5,11 @@ import io.beanvortex.bitkip.api.NewInstanceService;
 import io.beanvortex.bitkip.api.SingleService;
 import io.beanvortex.bitkip.api.SyncService;
 import io.beanvortex.bitkip.exceptions.GlobalExceptionHandler;
+import io.beanvortex.bitkip.repo.DatabaseHelper;
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import io.beanvortex.bitkip.repo.ScheduleRepo;
 import io.beanvortex.bitkip.task.ScheduleTask;
+import io.beanvortex.bitkip.utils.DownloadOpUtils;
 import io.beanvortex.bitkip.utils.FxUtils;
 import io.beanvortex.bitkip.utils.IOUtils;
 import io.beanvortex.bitkip.utils.MoreUtils;
@@ -54,6 +56,7 @@ public class BitKip extends Application {
         DownloadsRepo.createTable();
         ScheduleRepo.createSchedulesTable();
         QueuesRepo.createTable();
+        DatabaseHelper.migrate();
         var queues = QueuesRepo.getAllQueues(false, true);
         if (queues.isEmpty())
             queues = QueuesRepo.createDefaultRecords();
@@ -65,6 +68,7 @@ public class BitKip extends Application {
         ScheduleTask.scheduleQueues();
         MoreUtils.checkUpdates(false);
         IOUtils.moveChunkFilesToTemp(downloadPath);
+        DownloadOpUtils.mergeUnmergedFiles();
         initStartup();
         initTray(stage);
         startServer();
@@ -146,10 +150,10 @@ public class BitKip extends Application {
 
     @Override
     public void stop() {
-        var notObservedDms = new ArrayList<>(currentDownloadings);
+        var notObservedDms = new ArrayList<>(activeDownloads);
         notObservedDms.forEach(dm -> dm.getDownloadTask().pause(() -> {
         }));
-        startedQueues.clear();
+        activeStartedQueues.clear();
         currentSchedules.values().forEach(sm -> {
             var startScheduler = sm.getStartScheduler();
             var stopScheduler = sm.getStopScheduler();

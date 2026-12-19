@@ -8,21 +8,26 @@ import io.beanvortex.bitkip.repo.DownloadsRepo;
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import io.beanvortex.bitkip.task.ChunksDownloadTask;
 import io.beanvortex.bitkip.task.DownloadTask;
+import io.beanvortex.bitkip.task.MergeTask;
 import io.beanvortex.bitkip.task.SpecialDownloadTask;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.stage.Stage;
+import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.controlsfx.control.Notifications;
 
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import static com.sun.jna.Platform.*;
@@ -31,6 +36,7 @@ import static io.beanvortex.bitkip.repo.DownloadsRepo.*;
 import static io.beanvortex.bitkip.utils.Defaults.ALL_DOWNLOADS_QUEUE;
 import static io.beanvortex.bitkip.utils.DownloadUtils.determineLocation;
 import static io.beanvortex.bitkip.utils.DownloadUtils.getNewFileNameIfExists;
+import static io.beanvortex.bitkip.utils.IOUtils.formatBytes;
 import static io.beanvortex.bitkip.utils.Validations.maxChunks;
 
 public class DownloadOpUtils {
@@ -79,8 +85,8 @@ public class DownloadOpUtils {
                 mainTableUtils.updateDownloadProgress(n.floatValue() * 100, dm));
         downloadTask.setBlocking(blocking);
         dm.setDownloadTask(downloadTask);
-        currentDownloadings.add(dm);
-        openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(dm))
+        activeDownloads.add(dm);
+        activeDetails.stream().filter(dc -> dc.getDownloadModel().equals(dm))
                 .forEach(DetailsController::initDownloadListeners);
         if (!resume) {
             DownloadsRepo.insertDownload(dm);
@@ -98,7 +104,7 @@ public class DownloadOpUtils {
     }
 
     public static void startDownload(DownloadModel dm, long speedLimit, long byteLimit, boolean resume, boolean blocking, Runnable graphicalPause) {
-        if (!currentDownloadings.contains(dm)) {
+        if (!activeDownloads.contains(dm)) {
             dm.setLastTryDate(LocalDateTime.now());
             dm.setDownloadStatus(DownloadStatus.Trying);
             if (!resume)
@@ -119,7 +125,7 @@ public class DownloadOpUtils {
      * Resumes downloads non-blocking
      */
     public static void resumeDownloads(List<DownloadModel> dms, long speedLimit, long byteLimit, Runnable graphicalPause) {
-        dms.stream().filter(dm -> !currentDownloadings.contains(dm))
+        dms.stream().filter(dm -> !activeDownloads.contains(dm))
                 .forEach(dm -> {
                     dm.setLastTryDate(LocalDateTime.now());
                     dm.setDownloadStatus(DownloadStatus.Trying);
@@ -133,7 +139,7 @@ public class DownloadOpUtils {
                         startDownload(dm, speedLimit, byteLimit, true, false, graphicalPause);
                     } else
                         restartDownload(dm, graphicalPause);
-                    openDownloadings.stream().filter(dc -> dc.getDownloadModel().equals(dm))
+                    activeDetails.stream().filter(dc -> dc.getDownloadModel().equals(dm))
                             .forEach(DetailsController::initDownloadListeners);
                 });
     }
@@ -174,12 +180,66 @@ public class DownloadOpUtils {
     }
 
     public static void pauseDownload(DownloadModel dm) {
-        currentDownloadings.stream()
+        activeDownloads.stream()
                 .filter(c -> c.equals(dm))
                 .findFirst().ifPresent(dm2 -> dm2.getDownloadTask().pause(() -> {
                     dm.setDownloadStatus(DownloadStatus.Paused);
                     mainTableUtils.refreshTable();
                 }));
+    }
+
+    public static boolean mergeFiles(DownloadModel dm, List<Path> filePaths, ExecutorService executor) throws IOException {
+        if (activeMerges.contains(dm))
+            return false;
+
+        var mergeTask = new MergeTask(dm, filePaths, executor);
+        activeMerges.add(dm);
+        dm.setMergeTask(mergeTask);
+        mergeTask.valueProperty().addListener((_, o, n) -> {
+            if (o == null)
+                o = n;
+
+            var currentSpeed = n <= 0 ? 0 : (n - o);
+            if (currentSpeed < 0)
+                currentSpeed = 0;
+            var finalSpeed = currentSpeed;
+            Platform.runLater(() -> mainTableUtils.updateDownloadSpeedAndRemaining(finalSpeed, dm, n, true));
+
+            var details = activeDetails.stream()
+                    .filter(dc -> dc.getDownloadModel().equals(dm))
+                    .findFirst();
+            if (details.isPresent()) {
+                var speedLbl = details.get().getSpeedLbl();
+                var downloadedLbl = details.get().getDownloadedOfLbl();
+                var delta = dm.getSize() - n;
+                var div = finalSpeed == 0 ? 0 : delta / finalSpeed;
+                var remaining = DurationFormatUtils.formatDuration(div * 1000, "dd:HH:mm:ss");
+                Platform.runLater(() -> {
+                    details.get().setPauseButtonDisable(true);
+                    details.get().updateLabels("Status: " + DownloadStatus.Merging.name(), "Remaining: " + remaining);
+                    speedLbl.setText(formatBytes(finalSpeed));
+                    downloadedLbl.setText("%s / %s".formatted(
+                            formatBytes(n), formatBytes(dm.getSize())));
+                });
+            }
+
+        });
+
+
+        mergeTask.progressProperty().addListener((_, _, n) -> {
+            dm.setProgress(n.floatValue() * 100);
+            var details = activeDetails.stream()
+                    .filter(dc -> dc.getDownloadModel().equals(dm))
+                    .findFirst();
+            if (details.isPresent()) {
+                var progressBar = details.get().getProgressBar();
+                Platform.runLater(() -> progressBar.setProgress(n.floatValue()));
+            }
+        });
+        mergeTask.run();
+        activeMerges.remove(dm);
+        dm.setMergeTask(null);
+        return Files.size(Path.of(dm.getFilePath())) == dm.getSize();
     }
 
     public static void deleteDownloads(ObservableList<DownloadModel> dms, boolean withFiles) {
@@ -194,7 +254,7 @@ public class DownloadOpUtils {
         boolean result = withFiles ? FxUtils.askRed(header, content) : FxUtils.askWarning(header, content);
         if (result) {
             dms.forEach(dm -> {
-                currentDownloadings.stream().filter(c -> c.equals(dm))
+                activeDownloads.stream().filter(c -> c.equals(dm))
                         .findFirst()
                         .ifPresent(dm2 -> dm2.getDownloadTask().pause(() -> {
                             dm.setDownloadStatus(DownloadStatus.Paused);
@@ -207,7 +267,7 @@ public class DownloadOpUtils {
                 }
                 DownloadsRepo.deleteDownload(dm);
                 log.info("{}{}", logMsg, dm);
-                var openDownloadingsCopy = new ArrayList<>(openDownloadings);
+                var openDownloadingsCopy = new ArrayList<>(activeDetails);
                 openDownloadingsCopy.stream().filter(dc -> dc.getDownloadModel().equals(dm))
                         .forEach(DetailsController::closeStage);
             });
@@ -238,7 +298,7 @@ public class DownloadOpUtils {
     public static void openContainingFolder(DownloadModel dm) {
         if (dm == null)
             return;
-        openContainingFolder (dm.getFilePath());
+        openContainingFolder(dm.getFilePath());
     }
 
     public static void openContainingFolder(String filePath) {
@@ -359,9 +419,9 @@ public class DownloadOpUtils {
     }
 
     public static void pauseAllDownloads() {
-        var cpyStartedQueues = new ArrayList<>(startedQueues);
+        var cpyStartedQueues = new ArrayList<>(activeStartedQueues);
         cpyStartedQueues.forEach(q -> QueueUtils.stopQueue(q, false));
-        pauseDownloads(currentDownloadings);
+        pauseDownloads(activeDownloads);
     }
 
     public static void changeLocation(ObservableList<DownloadModel> selected, Stage stage) {
@@ -396,6 +456,25 @@ public class DownloadOpUtils {
                             .showConfirm()
             );
             executor.shutdownNow();
+        });
+    }
+
+    public static void mergeUnmergedFiles() {
+        var executor = Executors.newCachedThreadPool();
+        executor.submit(() -> {
+            var ifMerging = findIfMerging();
+            ifMerging.forEach(dm -> {
+                try {
+                    var watchingDM = mainTableUtils.findDownload(dm.getId());
+                    triggerDownload(watchingDM, 0, watchingDM.getSize(), true, true, () ->
+                            Platform.runLater(() -> {
+                                watchingDM.setDownloadStatus(DownloadStatus.Wait_Merge);
+                                mainTableUtils.refreshTable();
+                            }));
+                } catch (ExecutionException | InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            });
         });
     }
 }

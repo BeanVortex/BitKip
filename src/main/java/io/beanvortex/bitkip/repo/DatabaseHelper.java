@@ -3,11 +3,12 @@ package io.beanvortex.bitkip.repo;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import io.beanvortex.bitkip.config.AppConfigs;
-
 import java.sql.Connection;
 import java.sql.SQLException;
-
+import java.time.LocalDateTime;
+import java.util.List;
 import static io.beanvortex.bitkip.repo.DownloadsRepo.COL_ID;
+import static io.beanvortex.bitkip.utils.IOUtils.backupDb;
 
 public class DatabaseHelper {
 
@@ -94,6 +95,58 @@ public class DatabaseHelper {
                 .formatted(table, column, value, COL_ID, id);
 
         DatabaseHelper.runSQL(sql, false);
+    }
+
+
+    // Index 0 = schema v1, index 1 = v2, and so on. Never edit old entries, only append.
+    private static final List<List<String>> MIGRATIONS = List.of(
+            List.of(
+                    "ALTER TABLE downloads ADD COLUMN status VARCHAR NOT NULL DEFAULT Paused",
+                    "UPDATE downloads " +
+                            "SET status = CASE " +
+                            "    WHEN complete_date IS NULL THEN 'Paused' " +
+                            "    ELSE 'Completed' " +
+                            "END;",
+                    "ALTER TABLE downloads ADD COLUMN credential VARCHAR DEFAULT ''",
+                    "ALTER TABLE downloads ADD COLUMN turnoff_mode VARCHAR DEFAULT 'NOTHING'",
+                    "ALTER TABLE downloads ADD COLUMN show_complete_dialog INTEGER DEFAULT 0",
+                    "ALTER TABLE downloads ADD COLUMN open_after_complete INTEGER DEFAULT 0",
+                    "ALTER TABLE downloads ADD COLUMN add_to_queue_date VARCHAR DEFAULT '%s'".formatted(LocalDateTime.now().toString()),
+                    "ALTER TABLE downloads ADD COLUMN resumable INTEGER DEFAULT 1",
+                    "ALTER TABLE queues    ADD COLUMN download_from_top INTEGER DEFAULT 1;",
+                    "ALTER TABLE queues    ADD COLUMN has_folder INTEGER DEFAULT 0;",
+                    "ALTER TABLE queues    ADD COLUMN simultaneously_download INTEGER DEFAULT 1;",
+                    "ALTER TABLE queues    ADD COLUMN speed_limit VARCHAR DEFAULT '0';",
+                    "ALTER TABLE queues    ADD COLUMN schedule_id INTEGER DEFAULT NULL REFERENCES schedules(id) ON DELETE CASCADE"
+                    )
+    );
+
+    public static void migrate() {
+        try (var con = openConnection()) {
+            int version;
+            try (var st = con.createStatement();
+                 var rs = st.executeQuery("PRAGMA user_version")) {
+                version = rs.getInt(1);
+            }
+            if (version >= MIGRATIONS.size())
+                return;
+
+            backupDb();
+
+            con.setAutoCommit(false);
+            for (int v = version; v < MIGRATIONS.size(); v++) {
+                try (var st = con.createStatement()) {
+                    for (var sql : MIGRATIONS.get(v))
+                        st.execute(sql);
+                    st.execute("PRAGMA user_version = " + (v + 1));
+                } catch (SQLException ignore) {
+                } finally {
+                    con.commit();
+                }
+            }
+        } catch (SQLException e){
+            throw new RuntimeException(e);
+        }
     }
 
 

@@ -2,6 +2,7 @@ package io.beanvortex.bitkip.task;
 
 import io.beanvortex.bitkip.models.DownloadModel;
 import io.beanvortex.bitkip.models.DownloadStatus;
+import io.beanvortex.bitkip.repo.DownloadsRepo;
 import javafx.concurrent.Task;
 
 import java.io.IOException;
@@ -78,6 +79,7 @@ public class MergeTask extends Task<Long> {
             dm.setDownloaded(total);
 
         dm.setDownloadStatus(DownloadStatus.Merging);
+        DownloadsRepo.updateTableStatus(dm);
         mainTableUtils.refreshTable();
 
         try (var out = FileChannel.open(partPath,

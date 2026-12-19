@@ -6,5 +6,6 @@ public enum DownloadStatus {
     Paused,
     Completed,
     Restarting,
-    Merging
+    Merging,
+    Wait_Merge
 }

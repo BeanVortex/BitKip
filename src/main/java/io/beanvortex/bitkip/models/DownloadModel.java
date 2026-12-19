@@ -2,6 +2,7 @@ package io.beanvortex.bitkip.models;
 
 import io.beanvortex.bitkip.repo.QueuesRepo;
 import io.beanvortex.bitkip.task.DownloadTask;
+import io.beanvortex.bitkip.task.MergeTask;
 import io.beanvortex.bitkip.utils.IOUtils;
 import io.beanvortex.bitkip.utils.MainTableUtils;
 import lombok.*;
@@ -36,6 +37,7 @@ public class DownloadModel {
     private long speed;
     private DownloadStatus downloadStatus;
     private DownloadTask downloadTask;
+    private MergeTask mergeTask;
     private LocalDateTime addDate;
     private LocalDateTime addToQueueDate;
     private LocalDateTime lastTryDate;
@@ -164,8 +166,8 @@ public class DownloadModel {
         var lastTryDateStr = lastTryDate == null ? null : LocalDateTime.parse(lastTryDate);
         var completeDate = rs.getString(COL_COMPLETE_DATE);
         var completeDateStr = completeDate == null ? null : LocalDateTime.parse(completeDate);
-        var downloadStatus = progress != 100 ? DownloadStatus.Paused : DownloadStatus.Completed;
         var credential = Credentials.decrypt(rs.getString(COL_CREDENTIAL));
+        var downloadStatus = DownloadStatus.valueOf( rs.getString(COL_STATUS));
 
         var build = DownloadModel.builder()
                 .id(id).name(name).progress(progress).downloaded(downloaded).size(size).uri(url).filePath(filePath)

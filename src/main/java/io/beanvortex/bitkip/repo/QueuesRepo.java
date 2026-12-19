@@ -64,11 +64,11 @@ public class QueuesRepo {
                     %s VARCHAR UNIQUE,
                     %s INTEGER,
                     %s INTEGER,
-                    %s INTEGER,
-                    %s INTEGER,
-                    %s INTEGER,
-                    %s VARCHAR,
-                    %s INTEGER,
+                    %s INTEGER DEFAULT 0,
+                    %s INTEGER DEFAULT 1,
+                    %s INTEGER DEFAULT 1,
+                    %s VARCHAR DEFAULT '0',
+                    %s INTEGER DEFAULT NULL,
                     FOREIGN KEY (%s) REFERENCES %s(%s) ON DELETE CASCADE
                 );
                 """
@@ -84,7 +84,6 @@ public class QueuesRepo {
                         COL_SCHEDULE_ID,
                         COL_SCHEDULE_ID, SCHEDULE_TABLE_NAME, COL_ID);
         DatabaseHelper.runSQL(sql, false);
-        alters();
     }
 
     private static void createQueueDownloadTable() {
@@ -202,24 +201,6 @@ public class QueuesRepo {
         return getQueues(fetchDownloads, fetchSchedule, sql);
     }
 
-    private static void alters() {
-        // NEW ALTERS SHOULD ADD ON TOP
-        var addAlters = """
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT 1;
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT 0;
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT 1;
-                ALTER TABLE %s ADD COLUMN %s VARCHAR DEFAULT "0";
-                ALTER TABLE %s ADD COLUMN %s INTEGER DEFAULT NULL REFERENCES %s(%s) ON DELETE CASCADE;
-                """
-                .formatted(
-                        QUEUES_TABLE_NAME, COL_DOWN_TOP,
-                        QUEUES_TABLE_NAME, COL_HAS_FOLDER,
-                        QUEUES_TABLE_NAME, COL_SIMUL_DOWNLOAD,
-                        QUEUES_TABLE_NAME, COL_SPEED_LIMIT,
-                        QUEUES_TABLE_NAME, COL_SCHEDULE_ID, SCHEDULE_TABLE_NAME, COL_ID
-                );
-        DatabaseHelper.runSQL(addAlters, true);
-    }
 
     static QueueModel createQueueModel(ResultSet rs, boolean fetchDownloads, boolean fetchSchedule) throws SQLException {
         var id = rs.getInt(COL_ID);

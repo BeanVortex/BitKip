@@ -16,7 +16,7 @@ import java.io.File;
 import java.time.LocalDateTime;
 import java.util.concurrent.ExecutorService;
 
-import static io.beanvortex.bitkip.config.AppConfigs.currentDownloadings;
+import static io.beanvortex.bitkip.config.AppConfigs.activeDownloads;
 import static io.beanvortex.bitkip.config.AppConfigs.log;
 import static io.beanvortex.bitkip.repo.DownloadsRepo.*;
 
@@ -52,10 +52,10 @@ public abstract class DownloadTask extends Task<Long> {
                     DatabaseHelper.updateCols(cols, vals, DatabaseHelper.DOWNLOADS_TABLE_NAME, downloadModel.getId());
                 }
                 mainTableUtils.refreshTable();
-                currentDownloadings.stream()
+                activeDownloads.stream()
                         .filter(c -> c.equals(downloadModel))
                         .findAny()
-                        .ifPresent(currentDownloadings::remove);
+                        .ifPresent(activeDownloads::remove);
                 Platform.runLater(() -> FxUtils.newDetailsStage(downloadModel));
                 return true;
             }

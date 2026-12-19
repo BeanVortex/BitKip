@@ -275,11 +275,11 @@ public class FxUtils {
 
         DetailsController controller = loader.getController();
         controller.setStage(stage);
-        openDownloadings.add(controller);
+        activeDetails.add(controller);
         getThemeSubject().addObserver(controller, scene);
         controller.setDownloadModel(dm);
         stage.setOnCloseRequest(_ -> {
-            openDownloadings.remove(controller);
+            activeDetails.remove(controller);
             getThemeSubject().removeObserver(controller);
         });
         stage.show();

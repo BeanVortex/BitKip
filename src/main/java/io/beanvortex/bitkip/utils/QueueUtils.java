@@ -27,7 +27,7 @@ public class QueueUtils {
         var schedule = qm.getSchedule();
         var startItem = startedQueue.startItem();
         var stopItem = startedQueue.stopItem();
-        if (!startedQueues.contains(startedQueue)) {
+        if (!activeStartedQueues.contains(startedQueue)) {
             var downloadsByQueue = new ArrayList<>(
                     QueuesRepo.findByName(qm.getName(), true)
                             .getDownloads()
@@ -53,7 +53,7 @@ public class QueueUtils {
                 Collections.reverse(downloadsByQueue);
             downloadsByQueue = new ArrayList<>(downloadsByQueue.stream().map(mainTableUtils::getObservedDownload).toList());
             qm.setDownloads(new CopyOnWriteArrayList<>(downloadsByQueue));
-            startedQueues.add(startedQueue);
+            activeStartedQueues.add(startedQueue);
             start(startedQueue, canTurnOff, executor);
             log.info("Queue has been started: {}", qm);
         } else if (schedule.isEnabled() && schedule.isOnceDownload()) {
@@ -97,13 +97,13 @@ public class QueueUtils {
                     }
 
                 }
-                if (!startedQueues.contains(startedQueue))
+                if (!activeStartedQueues.contains(startedQueue))
                     break;
             }
 
             var pauseCount = qm.getDownloads().stream().filter(dm -> dm.getDownloadStatus() == DownloadStatus.Paused).count();
             // when queue is done or paused all manually and one simultaneously download
-            if (sDownloads == 1 && startedQueues.contains(startedQueue) && pauseCount != 0)
+            if (sDownloads == 1 && activeStartedQueues.contains(startedQueue) && pauseCount != 0)
                 whenQueueDone(startedQueue, canTurnOff, executor);
             else
                 waitToFinishForLessPausedDownloads(startedQueue, canTurnOff, executor);
@@ -125,7 +125,7 @@ public class QueueUtils {
             simulDownloads.getAndIncrement();
         } else {
             while (true) {
-                var count = currentDownloadings.stream().filter(d -> d.getQueues().contains(qm)).count();
+                var count = activeDownloads.stream().filter(d -> d.getQueues().contains(qm)).count();
                 if (count < simulDownloads.get()) {
                     simulDownloads.set((int) count);
                     i--;
@@ -163,16 +163,16 @@ public class QueueUtils {
      */
     private static void waitToFinishForLessPausedDownloads(StartedQueue startedQueue, boolean canTurnOff, ExecutorService executor) {
         var qm = startedQueue.queue();
-        var count = currentDownloadings.stream().filter(d -> d.getQueues().contains(qm)).count();
+        var count = activeDownloads.stream().filter(d -> d.getQueues().contains(qm)).count();
         while (count != 0) {
             try {
                 Thread.sleep(2000);
-                count = currentDownloadings.stream().filter(d -> d.getQueues().contains(qm)).count();
+                count = activeDownloads.stream().filter(d -> d.getQueues().contains(qm)).count();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
         }
-        if (startedQueues.contains(startedQueue))
+        if (activeStartedQueues.contains(startedQueue))
             whenQueueDone(startedQueue, canTurnOff, executor);
     }
 
@@ -185,7 +185,7 @@ public class QueueUtils {
         if (stopItem != null)
             stopItem.setDisable(true);
         queueDoneNotification(qm);
-        startedQueues.remove(startedQueue);
+        activeStartedQueues.remove(startedQueue);
         var schedule = qm.getSchedule();
         if (schedule.isTurnOffEnabled() && canTurnOff) {
             shutdownSchedulersOnOnceDownload(qm);
@@ -208,8 +208,8 @@ public class QueueUtils {
     }
 
     public static void stopQueue(StartedQueue startedQueue, boolean canTurnOff) {
-        if (startedQueues.contains(startedQueue)) {
-            var downloadsByQueue = startedQueues.get(startedQueues.indexOf(startedQueue)).queue().getDownloads();
+        if (activeStartedQueues.contains(startedQueue)) {
+            var downloadsByQueue = activeStartedQueues.get(activeStartedQueues.indexOf(startedQueue)).queue().getDownloads();
             downloadsByQueue.forEach(dm -> {
                 if (dm == null)
                     return;
@@ -217,7 +217,7 @@ public class QueueUtils {
                 DownloadOpUtils.pauseDownload(dm);
             });
 
-            startedQueues.remove(startedQueue);
+            activeStartedQueues.remove(startedQueue);
             log.info("Queue has been stopped: {}", startedQueue.queue());
             whenQueueDone(startedQueue, canTurnOff, null);
         }
