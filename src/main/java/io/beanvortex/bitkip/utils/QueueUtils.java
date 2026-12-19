@@ -265,6 +265,7 @@ public class QueueUtils {
         var content = "Are you sure you want to delete '" + name + "' queue?\nFiles will not be deleted";
         var header = "Delete '" + name + "' ?";
         if (FxUtils.askWarning(header, content)) {
+            currentSelectedQueue = defaultCurrentSelectedQueue;
             IOUtils.moveFilesAndDeleteQueueFolder(name);
             QueuesRepo.deleteQueue(name);
             QueueSubject.deleteQueue(name);

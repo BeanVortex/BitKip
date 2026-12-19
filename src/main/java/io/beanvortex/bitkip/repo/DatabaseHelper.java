@@ -3,10 +3,13 @@ package io.beanvortex.bitkip.repo;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import io.beanvortex.bitkip.config.AppConfigs;
+
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.LinkedList;
 import java.util.List;
+
 import static io.beanvortex.bitkip.repo.DownloadsRepo.COL_ID;
 import static io.beanvortex.bitkip.utils.IOUtils.backupDb;
 
@@ -19,7 +22,7 @@ public class DatabaseHelper {
     static final String SCHEDULE_TABLE_NAME = "schedules";
 
     public static String COL_DOWNLOAD_ID = "download_id",
-            COL_QUEUE_ID = "queue_id", COL_QUEUE_NAME = "queue_name";
+            COL_QUEUE_ID = "queue_id";
 
     private static final HikariDataSource dataSource;
 
@@ -35,7 +38,6 @@ public class DatabaseHelper {
         config.setConnectionInitSql("PRAGMA foreign_keys=ON;");
         dataSource = new HikariDataSource(config);
     }
-
 
 
     synchronized static Connection openConnection() throws SQLException {
@@ -118,7 +120,7 @@ public class DatabaseHelper {
                     "ALTER TABLE queues    ADD COLUMN simultaneously_download INTEGER DEFAULT 1;",
                     "ALTER TABLE queues    ADD COLUMN speed_limit VARCHAR DEFAULT '0';",
                     "ALTER TABLE queues    ADD COLUMN schedule_id INTEGER DEFAULT NULL REFERENCES schedules(id) ON DELETE CASCADE"
-                    )
+            )
     );
 
     public static void migrate() {
@@ -133,18 +135,39 @@ public class DatabaseHelper {
 
             backupDb();
 
-            con.setAutoCommit(false);
-            for (int v = version; v < MIGRATIONS.size(); v++) {
-                try (var st = con.createStatement()) {
-                    for (var sql : MIGRATIONS.get(v))
-                        st.execute(sql);
-                    st.execute("PRAGMA user_version = " + (v + 1));
-                } catch (SQLException ignore) {
-                } finally {
-                    con.commit();
+            var downloadsColumns = new LinkedList<String>();
+            try  (var st = con.createStatement();
+                  var dmTBInfo = st.executeQuery("PRAGMA table_info(downloads)")) {
+                while (dmTBInfo.next()) {
+                    downloadsColumns.add(dmTBInfo.getString("name"));
                 }
             }
-        } catch (SQLException e){
+
+            var queuesColumns = new LinkedList<String>();
+            try  (var st = con.createStatement();
+                  var dmTBInfo = st.executeQuery("PRAGMA table_info(queues)")) {
+                while (dmTBInfo.next()) {
+                    queuesColumns.add(dmTBInfo.getString("name"));
+                }
+            }
+
+            try (var st = con.createStatement()) {
+                for (int v = version; v < MIGRATIONS.size(); v++) {
+                    outer: for (var sql : MIGRATIONS.get(v)) {
+                        // preventing already existed column exception that can happen because of the previous version of BitKip
+                        for (var col : downloadsColumns)
+                            if (sql.contains(col))
+                                continue outer;
+                        for (var col : queuesColumns)
+                            if (sql.contains(col))
+                                continue outer;
+                        st.execute(sql);
+                    }
+                    st.execute("PRAGMA user_version = " + (v + 1));
+                }
+            } catch (SQLException ignore) {
+            }
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }

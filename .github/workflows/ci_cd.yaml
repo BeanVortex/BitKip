@@ -4,7 +4,7 @@ on:
     branches:
       - main
 env:
-  VERSION: 1.6.3
+  VERSION: 1.6.4
   EXT_VERSION: 1.3
   NAME: BitKip
 jobs:
@@ -12,10 +12,10 @@ jobs:
     runs-on: [ windows-latest ]
     steps:
       - uses: actions/checkout@v3
-      - name: Set up JDK 25
+      - name: Set up JDK 27
         uses: actions/setup-java@v3
         with:
-          java-version: 25
+          java-version: 27
           distribution: 'oracle'
           gpg-private-key: ${{ secrets.GPG_KEY }}
           gpg-passphrase: PASSPHRASE
@@ -38,7 +38,7 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v3
         with:
-          java-version: 25
+          java-version: 27
           distribution: 'oracle'
           gpg-private-key: ${{ secrets.GPG_KEY }}
           gpg-passphrase: PASSPHRASE

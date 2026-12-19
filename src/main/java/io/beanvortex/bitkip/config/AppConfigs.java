@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class AppConfigs {
 
-    public static final String VERSION = "1.6.3";
+    public static final String VERSION = "1.6.4";
     public static final String fireFoxExtensionURL = "https://addons.mozilla.org/en-US/firefox/addon/bitkip-add-on/";
 
     public static final String dataPath = System.getProperty("user.home")
@@ -132,6 +132,7 @@ public class AppConfigs {
     public static String userPassword;
     public static HostServices hostServices;
 
-    public static String currentSelectedQueue = "All Downloads";
+    public static final String defaultCurrentSelectedQueue = "All Downloads";
+    public static String currentSelectedQueue = defaultCurrentSelectedQueue;
 
 }
