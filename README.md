@@ -5,6 +5,7 @@
 
 - [x] Download any file based on http/https protocol
 - [x] Extremely fast download in chunk mode
+- [x] Safe merge: In case of power loss or application closure during file merging, merging can continue
 - [x] Authenticated downloads (providing username and password)
 - [x] User's credentials are encrypted (not usable after terminating the application session)
 - [x] Change download speed while download is in progress

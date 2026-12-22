@@ -72,7 +72,6 @@ public final class FileOpener {
     private static List<List<String>> linuxCandidates(File file) {
         var path = file.getPath();
         var name = file.getName().toLowerCase();
-        // Executables are run, not "opened"
         if (name.endsWith(".appimage") || name.endsWith(".run") || name.endsWith(".sh")) {
             file.setExecutable(true, true);
             return List.of(List.of(path));
